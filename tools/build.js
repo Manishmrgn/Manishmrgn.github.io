@@ -15,6 +15,7 @@ const THEME_SW = '<button type="button" class="theme-sw" id="theme-toggle" role=
 
 const RESUME = 'assets/Manishwaran-Murugan-Resume.pdf';
 const EMAIL = 'muruganmanishwaran@gmail.com';
+const DEMOS = ['golf', 'dog-lab', 'sfm'];   // the hand-written demos/<name>.html pages, for the sitemap (in the order of the cards on demos.html)
 const GIZMO = `<svg class="gizmo" viewBox="0 0 40 32" width="40" height="32" aria-hidden="true">
         <g fill="none" stroke="currentColor" stroke-width="1">
           <line x1="18" y1="18" x2="32" y2="25"/>
@@ -29,7 +30,7 @@ const GIZMO = `<svg class="gizmo" viewBox="0 0 40 32" width="40" height="32" ari
       </svg>`;
 
 // the right half of every page's header: nav keys, then resume / github / linkedin / email.
-// index.html and demos.html carry a copy (b = ''); tests/projects.test.js checks they match.
+// index.html and demos.html carry a copy (b = ''), and demos/*.html (b = '../'); tests/projects.test.js checks they match.
 function topRight(b, cur) {
   const keys = [['home', 'index.html'], ['projects', 'projects/index.html'], ['demos', 'demos.html']]
     .map(([n, h]) => `<a class="key" href="${b}${h}"${n === cur ? ' aria-current="page"' : ''}>${n}</a>`).join('');
@@ -154,7 +155,7 @@ function indexPage(projects) {
 function render(projects = PROJECTS) {
   const out = { 'projects/index.html': indexPage(projects) };
   projects.forEach((p, i) => { out['projects/' + p.slug + '.html'] = projectPage(p, projects, i); });
-  const urls = [SITE, SITE + 'projects/', SITE + 'demos.html'].concat(projects.map(p => SITE + 'projects/' + p.slug + '.html'));
+  const urls = [SITE, SITE + 'projects/', SITE + 'demos.html'].concat(DEMOS.map(d => SITE + 'demos/' + d + '.html'), projects.map(p => SITE + 'projects/' + p.slug + '.html'));
   out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`;
   return out;
 }
@@ -178,4 +179,4 @@ function main() {
 }
 
 if (require.main === module) main();
-else module.exports = { render, layout, topRight };
+else module.exports = { render, layout, topRight, DEMOS };

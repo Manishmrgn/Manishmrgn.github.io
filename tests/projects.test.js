@@ -199,6 +199,76 @@ test('sitemap lists /, /projects/, /demos.html and every project page', () => {
     .forEach(u => assert.ok(s.includes('<loc>' + u + '</loc>'), u));
 });
 
+// ── demos: the chooser (demos.html) and one hand-written page per demo (demos/<name>.html) ──
+const { DEMOS } = require(path.join(root, 'tools', 'build.js'));
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const GOLF_SUMMARY = 'gradient descent played as voxel mini-golf. pick a learning rate and an optimizer, then sink the ball in as few steps as you can.';
+const DOG_SUMMARY = 'a dog learning to reach a bone by reinforcement learning, live in your browser. drop a block in its path and watch it relearn.';
+const SFM_SUMMARY = 'structure from motion, rebuilt from cameras you drag. move them around a voxel object and watch points appear in 3D.';
+// title, card summary (= meta description) and "why I built it" (verbatim, approved text)
+const DEMO_TEXT = {
+  golf: { title: 'Gradient golf', summary: GOLF_SUMMARY,
+    why: 'gradient descent was the first algorithm I learned, in Andrew Ng\'s machine learning course, and it\'s what got me into ML and AI. the idea that a model "walks downhill" on its own error stuck with me, so I turned it into a game you can play.' },
+  'dog-lab': { title: 'Dog lab', summary: DOG_SUMMARY,
+    why: 'I learned reinforcement learning this quarter in my AI course at Santa Clara with Dr. Tianxin Zhou, and enjoyed it enough to build this: a dog that learns from nothing but rewards.' },
+  sfm: { title: 'SfM in a box', summary: SFM_SUMMARY,
+    why: 'I learned structure from motion during my research internship at IISc, where we rebuilt scenes from drone photos in 3D and used markers to give them real-world scale. this is the core idea, small enough to play with.' }
+};
+const DEMO_SCRIPTS = /src="[^"]*(brain|dog|sfm-core|sfm|golf-core|golf|split|lucky-cat|temple|snack-machine|golf-props)\.js"/;
+
+test('DEMOS lists golf, dog lab, sfm in that order, and the sitemap has a page for each', () => {
+  assert.deepStrictEqual(DEMOS, ['golf', 'dog-lab', 'sfm']);
+  DEMOS.forEach(d => assert.ok(pages['sitemap.xml'].includes('<loc>' + SITE + 'demos/' + d + '.html</loc>'), d));
+});
+
+test('demos.html: the chooser line, three cards in order, each one link with its picture; no demo scripts, no blurbs', () => {
+  const h = read('demos.html');
+  assert.ok(h.includes("interactive versions of ideas I've learned. pick one."), 'intro line');
+  assert.ok(!h.includes('a few concepts i loved learning'), 'old intro still there');
+  assert.ok(!DEMO_SCRIPTS.test(h), 'loads a demo script: ' + (h.match(DEMO_SCRIPTS) || [])[0]);
+  assert.ok(!/demo-blurb|demo-explain|showcase-tabs/.test(h), 'old blurbs or tabs still there');
+  const cards = [...h.matchAll(/<a class="demo-card" href="([^"]+)">[\s\S]*?<img src="([^"]+)"[^>]* alt="([^"]+)"/g)];
+  assert.deepStrictEqual(cards.map(m => m[1]), DEMOS.map(d => 'demos/' + d + '.html'));
+  DEMOS.forEach(name => assert.ok(h.includes('<span class="demo-card-sum">' + DEMO_TEXT[name].summary + '</span>'), name + ' card summary'));
+  cards.forEach(([, , src]) => {
+    assert.ok(/^assets\/demos\/[a-z-]+\.(png|jpg)$/.test(src) && fs.existsSync(path.join(root, src)), src);
+    assert.ok(fs.statSync(path.join(root, src)).size <= 120 * 1024, src + ' is over 120 KB');
+  });
+});
+
+test('each demo page: header copy, title, description, canonical, og tags with its card picture, back link, the four sections', () => {
+  const { topRight } = require(path.join(root, 'tools', 'build.js'));
+  DEMOS.forEach(name => {
+    const d = DEMO_TEXT[name], f = 'demos/' + name + '.html', h = read(f), img = SITE + 'assets/demos/' + name;
+    assert.ok(h.includes(topRight('../', 'demos')), f + ' header differs from topRight()');
+    assert.ok(h.includes('<title>' + d.title + ' — Manishwaran Murugan</title>'), f + ' title');
+    assert.ok(h.includes('<meta name="description" content="' + d.summary + '">'), f + ' description = the card summary');
+    assert.ok(h.includes('<link rel="canonical" href="' + SITE + f + '">'), f + ' canonical');
+    assert.ok(h.includes('<meta property="og:url" content="' + SITE + f + '">'), f + ' og:url');
+    assert.ok(new RegExp('<meta property="og:image" content="' + img + '\\.(png|jpg)">').test(h), f + ' og:image');
+    ['og:title', 'og:description'].forEach(k => assert.ok(h.includes('property="' + k + '"'), f + ' ' + k));
+    assert.ok(h.includes('<p class="back"><a href="../demos.html">← all demos</a></p>'), f + ' back link');
+    ['the idea', 'what you see', 'try this', 'why I built it'].forEach(s => assert.ok(h.includes('<h2>' + s + '</h2>'), f + ' ' + s));
+    assert.ok(h.includes('<p>' + d.why + '</p>'), f + ' why I built it, verbatim');
+    assert.ok(!/role="tabpanel"|showcase-tabs|split-toggle|js\/split\.js/.test(h), f + ' has tab or split leftovers');
+    const re = /\b(?:href|src)="([^"]*)"/g; let m;
+    while ((m = re.exec(h))) if (!/^([a-z]+:|#|\/\/)/i.test(m[1])) assert.ok(fs.existsSync(path.join(root, 'demos', m[1].split('#')[0])), f + ' -> ' + m[1]);
+  });
+  assert.ok(read('demos/sfm.html').includes('<a href="../projects/raster.html">related project: True-scale 3D from drones →</a>'), 'sfm raster link');
+});
+
+test('each demo page loads only its own demo scripts', () => {
+  const own = { golf: ['golf-props', 'golf-core', 'golf'], 'dog-lab': ['brain', 'dog'], sfm: ['sfm-core', 'lucky-cat', 'temple', 'snack-machine', 'sfm'] };
+  DEMOS.forEach(name => {
+    const got = [...read('demos/' + name + '.html').matchAll(/src="[^"]*\/([a-z-]+)\.js"/g)].map(m => m[1]).filter(n => DEMO_SCRIPTS.test('src="' + n + '.js"'));
+    assert.deepStrictEqual(got, own[name], name);
+  });
+});
+
+test('the dog lab names the professor once (a one-line change)', () => {
+  assert.strictEqual((read('demos/dog-lab.html').match(/Tianxin Zhou/g) || []).length, 1);
+});
+
 function tempSite() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'portfolio-'));
   fs.mkdirSync(path.join(d, 'js'));

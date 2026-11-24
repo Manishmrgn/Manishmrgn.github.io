@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gradient golf — Manishwaran Murugan</title>
+  <meta name="description" content="gradient descent played as voxel mini-golf. pick a learning rate and an optimizer, then sink the ball in as few steps as you can.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://manishwaranmurugan.com/demos/golf.html">
+  <meta name="theme-color" id="tc-light" content="#f5f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" id="tc-dark" content="#141413" media="(prefers-color-scheme: dark)">
+  <script>var d=document.documentElement,t;try{t=localStorage.getItem("portfolio-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=t</script>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Manishwaran Murugan">
+  <meta property="og:title" content="Gradient golf — Manishwaran Murugan">
+  <meta property="og:description" content="gradient descent played as voxel mini-golf. pick a learning rate and an optimizer, then sink the ball in as few steps as you can.">
+  <meta property="og:url" content="https://manishwaranmurugan.com/demos/golf.html">
+  <meta property="og:image" content="https://manishwaranmurugan.com/assets/demos/golf.jpg">
+  <meta property="og:image:alt" content="A voxel mini-golf course with a narrow green valley: a white ball partway along a trail of red dots, a red flag at the cup, and a small top-down contour map in the corner.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Silkscreen&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script defer src="../js/theme.js"></script>
+  <script defer src="../assets/models/golf-props.js"></script>
+  <script defer src="../js/golf-core.js"></script>
+  <script defer src="../js/golf.js"></script>
+  <script defer src="../js/site.js"></script>
+</head>
+<body class="sub demo-body">
+  <div class="page">
+    <header class="masthead slim">
+      <a class="brand" href="../index.html">Manishwaran Murugan</a>
+      <div class="top-r">
+        <nav class="keys" aria-label="site"><a class="key" href="../index.html">home</a><a class="key" href="../projects/index.html">projects</a><a class="key" href="../demos.html" aria-current="page">demos</a></nav>
+        <p class="top-links"><a id="link-resume" class="resume" href="../assets/Manishwaran-Murugan-Resume.pdf" target="_blank" rel="noopener">resume<span aria-hidden="true">&nbsp;↓</span></a><span class="sep" aria-hidden="true"> · </span><a id="link-github" href="https://github.com/Manishmrgn">github</a><span class="sep" aria-hidden="true"> · </span><a id="link-linkedin" href="https://www.linkedin.com/in/Manishmrgn">linkedin</a><span class="sep" aria-hidden="true"> · </span><a id="link-email" href="mailto:muruganmanishwaran@gmail.com">muruganmanishwaran@gmail.com</a></p>
+      </div>
+    </header>
+    <main class="demo-page">
+      <p class="back"><a href="../demos.html">← all demos</a></p>
+      <h1>gradient golf</h1>
+      <div class="demo-cols">
+      <div class="demo-stage">
+      <section class="dog golf" id="golf" aria-label="Gradient golf: gradient descent played as voxel mini-golf" data-fill>
+        <p class="dog-fallback">A voxel mini-golf course normally teaches gradient descent here, live in your browser. It needs canvas and JavaScript to run.</p>
+
+        <div class="dog-live">
+          <div class="dog-head" id="golf-head">
+            <p class="dog-title">live gradient descent</p>
+            <button type="button" class="help-btn" id="golf-help" aria-expanded="false" aria-controls="golf-pop" aria-label="what am I looking at?" title="what am I looking at?">?</button>
+            <div class="rl-pop" id="golf-pop" tabindex="-1" hidden>
+              <ul>
+                <li>the hill = the loss; lower is better</li>
+                <li>the ball = the model's parameters θ</li>
+                <li>green arrow = −gradient: straight downhill</li>
+                <li>each hop = one step: θ ← θ − learning rate × gradient</li>
+                <li>momentum keeps part of the last step; adam rescales each direction</li>
+                <li>corner map = the same hill from above, as contour lines</li>
+                <li>score = steps taken; par = what a well-tuned swing needs</li>
+              </ul>
+            </div>
+          </div>
+          <p class="dog-context" id="golf-context" aria-live="polite"></p>
+
+          <div class="golf-body">
+            <div class="golf-view">
+              <p class="sfm-cap"><span class="sfm-objs" id="golf-holes" role="group" aria-label="hole"></span></p>
+              <canvas id="golf-canvas" role="img" aria-label="An isometric voxel golf course whose height is the loss. A white ball hops downhill one optimizer step at a time, leaving red dots; a green arrow shows the downhill direction; a red flag marks the minimum. A small map in the corner shows the same path from above."></canvas>
+              <p class="dog-stats" id="golf-readout">loss <b id="golf-loss0">–</b> → <b id="golf-loss">–</b> · <b id="golf-steps">0</b> steps · par <b id="golf-par">–</b></p>
+            </div>
+            <div class="golf-side">
+              <div class="toolbox" role="group" aria-label="optimizer">
+                <button type="button" id="golf-opt-sgd" aria-pressed="true" title="plain gradient descent: step = −learning rate × gradient">sgd</button><span aria-hidden="true"> · </span><button type="button" id="golf-opt-momentum" aria-pressed="false" title="heavy ball: each step keeps β of the one before">momentum</button><span aria-hidden="true"> · </span><button type="button" id="golf-opt-adam" aria-pressed="false" title="adam: momentum, with each direction's step scaled by its recent gradient size">adam</button>
+              </div>
+              <div class="golf-sliders">
+                <label>learning rate <input type="range" id="golf-lr" min="0" step="1"> <output id="golf-lr-val" for="golf-lr"></output></label>
+                <label>momentum β <input type="range" id="golf-beta"> <output id="golf-beta-val" for="golf-beta"></output></label>
+              </div>
+              <div class="golf-actions">
+                <button type="button" class="golf-swing" id="golf-swing" title="run the optimizer from where the ball lies">swing</button>
+                <button type="button" id="golf-next" hidden>next hole →</button>
+                <button type="button" id="golf-reset" title="ball back on the tee, this hole's score cleared">↺ reset hole</button>
+              </div>
+              <p class="dog-stats" id="golf-line"></p>
+              <table class="golf-card" id="golf-card" aria-label="scorecard"></table>
+            </div>
+          </div>
+        </div>
+      </section>
+      </div>
+      <div class="demo-text">
+        <section><h2>the idea</h2><p>training a model means finding the settings with the lowest error. gradient descent does it like walking downhill in fog: feel the slope where you stand, step downhill, repeat.</p></section>
+        <section><h2>what you see</h2><p>the course is the error (the "loss"), and lower is better. the ball is the model, each hop is one step, and the green arrow points straight downhill. the learning rate is the step size.</p></section>
+        <section><h2>try this</h2><p>a tiny learning rate crawls and a huge one overshoots and flies off. use momentum to roll out of the fake hole, and adam to cross the flat plateau. your score is the number of steps.</p></section>
+        <section><h2>why I built it</h2><p>gradient descent was the first algorithm I learned, in Andrew Ng's machine learning course, and it's what got me into ML and AI. the idea that a model "walks downhill" on its own error stuck with me, so I turned it into a game you can play.</p></section>
+      </div>
+      </div>
+    </main>
+    <footer class="foot">
+      <svg class="gizmo" viewBox="0 0 40 32" width="40" height="32" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1">
+          <line x1="18" y1="18" x2="32" y2="25"/>
+          <line x1="18" y1="18" x2="4" y2="25"/>
+          <line x1="18" y1="18" x2="18" y2="3"/>
+        </g>
+        <g font-size="7" fill="currentColor">
+          <text x="34" y="30">x</text>
+          <text x="0" y="30">y</text>
+          <text x="21" y="7">z</text>
+        </g>
+      </svg>
+      <p class="foot-line">
+        santa clara · <time id="clock">--:--</time> ·
+        <button type="button" class="credits-btn" popovertarget="credits" title="dog: Stylized Dog by Sod's Low, CC BY 4.0 · blocks: Kenney, CC0 · cat: Voxel Lucky Cat by LN3D, CC BY 4.0 · temple: Japanese Temple by stephenk232, CC BY 4.0 · snack machine: Red Snack Machine by eduardo silva bomfim, CC BY 4.0 · golf cart: Golf Cart by NZFawkes, CC BY 4.0">credits</button>
+        <button type="button" class="theme-sw" id="theme-toggle" role="switch" aria-checked="false" aria-label="dark mode" title="switch to dark"><span class="knob" aria-hidden="true"><svg class="sun" viewBox="0 0 10 10" width="10" height="10" shape-rendering="crispEdges" fill="currentColor"><path d="M4 0h2v1h-2zM1 1h1v1h-1zM4 1h2v1h-2zM8 1h1v1h-1zM3 2h4v1h-4zM2 3h6v1h-6zM0 4h10v1h-10zM0 5h10v1h-10zM2 6h6v1h-6zM3 7h4v1h-4zM1 8h1v1h-1zM4 8h2v1h-2zM8 8h1v1h-1zM4 9h2v1h-2z"/></svg><svg class="moon" viewBox="0 0 10 10" width="10" height="10" shape-rendering="crispEdges" fill="currentColor"><path d="M3 0h4v1h-4zM2 1h3v1h-3zM1 2h3v1h-3zM1 3h3v1h-3zM1 4h3v1h-3zM1 5h3v1h-3zM2 6h3v1h-3zM3 7h6v1h-6zM4 8h4v1h-4z"/></svg></span></button>
+      </p>
+      <div id="credits" class="credits" popover>
+        <p>dog — <a href="https://sketchfab.com/3d-models/stylized-dog-f8197b0813aa4d9cacb7c3939459950b" rel="noopener">Stylized Dog</a> by Sod's Low, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>cat — <a href="https://sketchfab.com/3d-models/voxel-lucky-cat-9635b45c72e748009a62ea7e562bbf27" rel="noopener">Voxel Lucky Cat</a> by LN3D, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>temple — <a href="https://sketchfab.com/3d-models/japanese-temple-9e29617893a54811b418576f11bfaa02" rel="noopener">Japanese Temple</a> by stephenk232, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>snack machine — <a href="https://sketchfab.com/3d-models/red-snack-machine-f6206e0c2b2242ce9688d76d55381ce3" rel="noopener">Red Snack Machine</a> by eduardo silva bomfim, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>golf cart — <a href="https://sketchfab.com/3d-models/golf-cart-db115793a8274dc18b2b277bf6c97703" rel="noopener">Golf Cart</a> by NZFawkes, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>blocks — <a href="https://www.kenney.nl" rel="noopener">Kenney</a>, CC0</p>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -185,23 +185,36 @@ body.sub .page { height: auto; min-height: 100%; grid-template-rows: auto minmax
 .page > main:not(.stage) { max-width: 46em; width: 100%; margin: 0 auto; padding: 28px 0 40px; }   /* centred under the full-width header */
 main h1 { font-size: 34px; font-weight: 400; line-height: 1.15; letter-spacing: -0.005em; }
 main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--ink-2); }
-/* demos.html: a wide scrolling page; the showcase block is full width */
-.page > main.demos { max-width: none; }
-@media (min-width: 1100px) {   /* the blurbs beside the showcase: it gets the width and the page stays one screen */
-  .page > main.demos { display: grid; grid-template-columns: minmax(0, 22em) minmax(0, 1fr); column-gap: clamp(40px, 5vw, 80px); align-items: start; padding-top: 20px; }
-  .demos .demo-blurb { margin-top: 6px; }
-  .demos .showcases { grid-area: auto; }   /* (home places it in the stage's "dog" area) */
+/* demos.html: the chooser, one card per demo (each card is one link to the demo's own page) */
+.page > main.demos { max-width: 70em; }
+.demos-lede { margin-top: 6px; font-size: 17px; font-style: italic; color: var(--ink-2); }
+.demo-cards { margin-top: 26px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.demo-card { display: flex; flex-direction: column; height: 100%; padding: 12px 12px 14px; border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+.demo-card:hover { border-color: var(--ink-3); }
+.demo-card img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
+:root[data-theme="dark"] .demo-card img { filter: brightness(0.92); }   /* the pictures are taken on light paper */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .demo-card img { filter: brightness(0.92); } }
+.demo-card-name { margin-top: 12px; font-size: 20px; line-height: 1.3; }
+.demo-card:hover .demo-card-name { text-decoration: underline; text-decoration-color: var(--ink-3); }
+.demo-card-sum { margin-top: 4px; flex: 1; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.demo-card-open { margin-top: 10px; font: 12px/1.6 var(--mono); color: var(--accent-text); }
+@media (max-width: 899px) { .demo-cards { grid-template-columns: minmax(0, 1fr); max-width: 30em; } }   /* phone and tablet: stacked */
+
+/* demos/<name>.html: back link and title, then the demo and its text side by side (stacked on phones: title, demo, text) */
+.page > main.demo-page { max-width: none; padding: 20px 0 12px; }
+.demo-page h1 { margin-bottom: 14px; }
+.demo-text { max-width: 40em; }
+.demo-text section + section { margin-top: 14px; }
+.demo-text h2 { font: 500 11px/1.6 var(--mono); font-style: normal; letter-spacing: 0.02em; color: var(--ink-3); }
+.demo-text p { margin-top: 1px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.demo-text .demo-rel { margin-top: 18px; font: 12px/1.6 var(--mono); }
+.demo-text .demo-rel a { color: var(--accent-text); }
+@media (min-width: 1100px) {
+  .demo-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16em, 22em); column-gap: clamp(36px, 4vw, 64px); align-items: start; }
+  .demo-text { padding-top: 2px; }
 }
-.demo-blurbs { margin: 8px 0 14px; font: 12px/1.6 var(--mono); color: var(--ink-3); }
-.demo-blurb b { color: var(--ink-2); font-weight: 500; margin-right: 8px; }
-.demo-blurb a { color: var(--accent-text); }
-.demo-blurb a.demo-name { color: var(--ink-2); font-weight: 500; margin-right: 8px; text-decoration: none; border-bottom: 1px solid var(--line); }
-.demo-blurb a.demo-name:hover, .demo-blurb.is-active a.demo-name { color: var(--ink); border-bottom-color: var(--ink); }
-.demo-explain { margin: 8px 0 4px; padding-left: 10px; border-left: 2px solid var(--accent); }
-.demo-explain p { font: 13.5px/1.45 var(--serif); color: var(--ink-2); }
-.demo-explain p + p { margin-top: 6px; }
-.demo-explain b { font: 500 10.5px/1 var(--mono); letter-spacing: 0.02em; color: var(--ink-3); margin-right: 6px; }
-.demo-blurbs.has-active .demo-blurb:not(.is-active) .demo-explain { display: none; }   /* JS on: only the open demo explains itself */
+@media (min-width: 1100px) and (max-width: 1399px) { .demo-text p { font-size: 14px; } }   /* the text column stays as short as the demo beside it */
+@media (max-width: 1099px) { .demo-text { margin-top: 32px; } }
 .back { font: 12px/1.6 var(--mono); margin: 0 0 18px; }
 .back a, .proj-pn a { color: var(--ink-2); text-decoration: none; }
 .back a:hover, .proj-pn a:hover { color: var(--ink); text-decoration: underline; }
@@ -535,6 +548,11 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
   .page { height: auto; min-height: 100vh; }
   .stage { padding-bottom: 14px; }
 }
+/* a demo's own page, on a desktop: one screen like home (the demo sizes itself to what is left above the footer); html.no-fit below lets it scroll when it can't fit */
+@media (min-width: 1100px) and (min-height: 721px) and (pointer: fine) {   /* (shorter windows scroll, as home does) */
+  body.demo-body { overflow: hidden; }
+  body.demo-body .page { height: 100%; }
+}
 html.no-fit, html.no-fit body { height: auto; }   /* js/site.js: the content is taller than the screen, so scroll */
 html.no-fit body { overflow: auto; }
 html.no-fit .page { height: auto; min-height: 100vh; }
@@ -552,8 +570,8 @@ html.no-fit .stage { padding-bottom: 14px; }
 /* ───────── touch and phones: every control is a 44px tap target (same type size, more padding) ───────── */
 @media (pointer: coarse), (max-width: 599px) {
   .key, .top-links a, .brand, .tab, .split-toggle, .toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button, .credits-btn,
-  .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .card h2 a, .card > a, .demo-blurb a { min-height: 44px; }   /* buttons centre their text by themselves */
-  .top-links a, .brand, .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .card h2 a, .card > a, .demo-blurb a { display: inline-flex; align-items: center; }
+  .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .card h2 a, .card > a, .demo-rel a { min-height: 44px; }   /* buttons centre their text by themselves */
+  .top-links a, .brand, .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .card h2 a, .card > a, .demo-rel a { display: inline-flex; align-items: center; }
   .tab { padding: 0 6px; }
   .project-list .row { padding-block: 10px; }
   .help-btn, .theme-sw { position: relative; }

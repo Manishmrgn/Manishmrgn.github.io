@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dog lab — Manishwaran Murugan</title>
+  <meta name="description" content="a dog learning to reach a bone by reinforcement learning, live in your browser. drop a block in its path and watch it relearn.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://manishwaranmurugan.com/demos/dog-lab.html">
+  <meta name="theme-color" id="tc-light" content="#f5f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" id="tc-dark" content="#141413" media="(prefers-color-scheme: dark)">
+  <script>var d=document.documentElement,t;try{t=localStorage.getItem("portfolio-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=t</script>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Manishwaran Murugan">
+  <meta property="og:title" content="Dog lab — Manishwaran Murugan">
+  <meta property="og:description" content="a dog learning to reach a bone by reinforcement learning, live in your browser. drop a block in its path and watch it relearn.">
+  <meta property="og:url" content="https://manishwaranmurugan.com/demos/dog-lab.html">
+  <meta property="og:image" content="https://manishwaranmurugan.com/assets/demos/dog-lab.jpg">
+  <meta property="og:image:alt" content="An isometric voxel grid with a dog, a row of gaps like a river, and a bone on the far side; a dashed green line shows the dog's planned route round the gaps.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Silkscreen&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script defer src="../js/theme.js"></script>
+  <script defer src="../js/brain.js"></script>
+  <script defer src="../js/dog.js"></script>
+  <script defer src="../js/site.js"></script>
+</head>
+<body class="sub demo-body">
+  <div class="page">
+    <header class="masthead slim">
+      <a class="brand" href="../index.html">Manishwaran Murugan</a>
+      <div class="top-r">
+        <nav class="keys" aria-label="site"><a class="key" href="../index.html">home</a><a class="key" href="../projects/index.html">projects</a><a class="key" href="../demos.html" aria-current="page">demos</a></nav>
+        <p class="top-links"><a id="link-resume" class="resume" href="../assets/Manishwaran-Murugan-Resume.pdf" target="_blank" rel="noopener">resume<span aria-hidden="true">&nbsp;↓</span></a><span class="sep" aria-hidden="true"> · </span><a id="link-github" href="https://github.com/Manishmrgn">github</a><span class="sep" aria-hidden="true"> · </span><a id="link-linkedin" href="https://www.linkedin.com/in/Manishmrgn">linkedin</a><span class="sep" aria-hidden="true"> · </span><a id="link-email" href="mailto:muruganmanishwaran@gmail.com">muruganmanishwaran@gmail.com</a></p>
+      </div>
+    </header>
+    <main class="demo-page">
+      <p class="back"><a href="../demos.html">← all demos</a></p>
+      <h1>dog lab</h1>
+      <div class="demo-cols">
+      <div class="demo-stage">
+      <section class="dog" id="dog-lab" aria-label="A dog learning to reach a bone by reinforcement learning" data-fill>
+        <p class="dog-fallback">A small voxel dog normally learns to find a bone here, live in your browser. It needs canvas and JavaScript to run.</p>
+
+        <div class="dog-live">
+          <div class="dog-head" id="dog-head">
+            <p class="dog-title">live reinforcement learning</p>
+            <button type="button" class="help-btn" id="rl-help" aria-expanded="false" aria-controls="rl-pop" aria-label="what am I looking at?" title="what am I looking at?">?</button>
+            <div class="rl-pop" id="rl-pop" tabindex="-1" hidden>
+              <ul>
+                <li>the dog = the agent; the grid = its world</li>
+                <li>bone +1, gaps −1, each step costs a little = rewards</li>
+                <li>zoomies = exploring: random moves on purpose</li>
+                <li>the little brain = a tiny neural network guessing how good each move is</li>
+                <li>green tiles = where it thinks reward is · dashed line = its plan</li>
+                <li>it all runs live in your browser; nothing is pre-trained</li>
+              </ul>
+            </div>
+          </div>
+          <p class="dog-context" id="dog-context" aria-live="polite">it starts knowing nothing: every move is a guess.</p>
+
+          <div class="dog-view">
+            <canvas id="dog-canvas" tabindex="0" role="application" title="click a piece, then a tile · click the dog to pet it"
+              aria-label="Isometric 6 by 6 grid. A dog is learning to walk to a bone across a river. Arrow keys move the cursor, Enter places the selected piece, or pets the dog if it is on that tile."></canvas>
+
+            <div class="mini" tabindex="0" role="group" aria-label="The dog's neural network" aria-describedby="brain-tip">
+              <canvas id="brain-canvas" width="110" height="80" role="img" aria-label="The dog's neural network: five input groups, a hidden layer, four moves."></canvas>
+              <p id="brain-decision" class="decision">&nbsp;</p>
+              <div id="brain-tip" class="tip" role="tooltip"></div>
+            </div>
+          </div>
+
+          <div class="toolbox" role="toolbar" aria-label="Pieces">
+            <button type="button" data-tool="block" aria-pressed="true" title="block: bridges a gap, or walls off ground">block</button><span aria-hidden="true"> · </span><button type="button" data-tool="treat" aria-pressed="false" title="treat: +0.3, and it grows back 6 steps after it is eaten">treat</button><span aria-hidden="true"> · </span><button type="button" data-tool="ice" aria-pressed="false" title="ice: 35% chance to slide sideways when leaving it">ice</button><span aria-hidden="true"> · </span><button type="button" data-tool="mud" aria-pressed="false" title="mud: walkable, but stepping in costs an extra 0.08">mud</button><span aria-hidden="true"> · </span><button type="button" data-tool="bone" aria-pressed="false" title="small bone: ends the attempt for +0.4 (the big one pays +1). only one on the map">bone</button><span aria-hidden="true"> · </span><button type="button" data-tool="erase" aria-pressed="false" title="erase: remove a piece you placed">erase</button>
+            <button type="button" id="new-day" class="new-day" title="reset the map and the network's weights">↺ new day</button>
+          </div>
+
+          <p class="dog-stats" id="dog-stats">
+            <span title="episode: one run from the start until bone, gap or timeout">attempt <b id="stat-attempt">1</b></span> ·
+            <span title="successful episodes: runs that reached the bone">home <b id="stat-home">0</b></span> ·
+            <span title="epsilon: the chance each move is random exploration">zoomies <b id="stat-eps">90%</b></span> ·
+            <span title="loss EMA: running average of the squared TD error">confusion <b id="stat-loss">.000</b></span>
+          </p>
+
+          <ul class="thoughts" id="thought-log" role="list" aria-label="Thought log: time, what the dog thinks, the real training signal"></ul>
+
+          <p class="sr-only" id="dog-live" aria-live="polite"></p>
+        </div>
+      </section>
+      </div>
+      <div class="demo-text">
+        <section><h2>the idea</h2><p>reinforcement learning is learning by trial and error. nobody shows the dog the way. it only gets points: the bone is good, falling into a gap is bad, and every step costs a little.</p></section>
+        <section><h2>what you see</h2><p>at first it wanders at random ("zoomies" is how often it explores on purpose). every try updates a tiny neural network, the little brain on the right, that guesses how good each move is. green tiles are where it now expects a reward; the dashed line is its plan.</p></section>
+        <section><h2>try this</h2><p>drop a block in its path or move the bone, and watch it relearn. it all runs live in your browser; nothing is pre-trained.</p></section>
+        <section><h2>why I built it</h2><p>I learned reinforcement learning this quarter in my AI course at Santa Clara with Dr. Tianxin Zhou, and enjoyed it enough to build this: a dog that learns from nothing but rewards.</p></section>
+      </div>
+      </div>
+    </main>
+    <footer class="foot">
+      <svg class="gizmo" viewBox="0 0 40 32" width="40" height="32" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1">
+          <line x1="18" y1="18" x2="32" y2="25"/>
+          <line x1="18" y1="18" x2="4" y2="25"/>
+          <line x1="18" y1="18" x2="18" y2="3"/>
+        </g>
+        <g font-size="7" fill="currentColor">
+          <text x="34" y="30">x</text>
+          <text x="0" y="30">y</text>
+          <text x="21" y="7">z</text>
+        </g>
+      </svg>
+      <p class="foot-line">
+        santa clara · <time id="clock">--:--</time> ·
+        <button type="button" class="credits-btn" popovertarget="credits" title="dog: Stylized Dog by Sod's Low, CC BY 4.0 · blocks: Kenney, CC0 · cat: Voxel Lucky Cat by LN3D, CC BY 4.0 · temple: Japanese Temple by stephenk232, CC BY 4.0 · snack machine: Red Snack Machine by eduardo silva bomfim, CC BY 4.0 · golf cart: Golf Cart by NZFawkes, CC BY 4.0">credits</button>
+        <button type="button" class="theme-sw" id="theme-toggle" role="switch" aria-checked="false" aria-label="dark mode" title="switch to dark"><span class="knob" aria-hidden="true"><svg class="sun" viewBox="0 0 10 10" width="10" height="10" shape-rendering="crispEdges" fill="currentColor"><path d="M4 0h2v1h-2zM1 1h1v1h-1zM4 1h2v1h-2zM8 1h1v1h-1zM3 2h4v1h-4zM2 3h6v1h-6zM0 4h10v1h-10zM0 5h10v1h-10zM2 6h6v1h-6zM3 7h4v1h-4zM1 8h1v1h-1zM4 8h2v1h-2zM8 8h1v1h-1zM4 9h2v1h-2z"/></svg><svg class="moon" viewBox="0 0 10 10" width="10" height="10" shape-rendering="crispEdges" fill="currentColor"><path d="M3 0h4v1h-4zM2 1h3v1h-3zM1 2h3v1h-3zM1 3h3v1h-3zM1 4h3v1h-3zM1 5h3v1h-3zM2 6h3v1h-3zM3 7h6v1h-6zM4 8h4v1h-4z"/></svg></span></button>
+      </p>
+      <div id="credits" class="credits" popover>
+        <p>dog — <a href="https://sketchfab.com/3d-models/stylized-dog-f8197b0813aa4d9cacb7c3939459950b" rel="noopener">Stylized Dog</a> by Sod's Low, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>cat — <a href="https://sketchfab.com/3d-models/voxel-lucky-cat-9635b45c72e748009a62ea7e562bbf27" rel="noopener">Voxel Lucky Cat</a> by LN3D, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>temple — <a href="https://sketchfab.com/3d-models/japanese-temple-9e29617893a54811b418576f11bfaa02" rel="noopener">Japanese Temple</a> by stephenk232, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>snack machine — <a href="https://sketchfab.com/3d-models/red-snack-machine-f6206e0c2b2242ce9688d76d55381ce3" rel="noopener">Red Snack Machine</a> by eduardo silva bomfim, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>golf cart — <a href="https://sketchfab.com/3d-models/golf-cart-db115793a8274dc18b2b277bf6c97703" rel="noopener">Golf Cart</a> by NZFawkes, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>blocks — <a href="https://www.kenney.nl" rel="noopener">Kenney</a>, CC0</p>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -3,22 +3,24 @@
   'use strict';
 
   // ═══════════════════════════ CONTENT — edit here ═══════════════════════════
-  // resume, github, linkedin and email live in the page header (topRight() in tools/build.js; index.html and demos.html carry a copy)
+  // resume, github, linkedin and email live in the page header (topRight() in tools/build.js; index.html, demos.html and demos/*.html carry a copy)
   var TIME_ZONE = 'America/Los_Angeles';               // one screen when it fits; when it doesn't (e.g. 1024x768), html.no-fit lets the page scroll like a document
   // instead of pinning the footer over the last rows. Measured in the pinned layout, after every size change.
-  var stage = document.querySelector('.stage'), cols = document.querySelector('.showcases'), foot = document.querySelector('.foot');
+  // Home: .stage and its .showcases column. A demo's own page (demos/<name>.html): .demo-page, with the demo and its text as two columns.
+  var stage = document.querySelector('.stage, .demo-page'), cols = Array.prototype.slice.call(document.querySelectorAll('.stage .showcases, .demo-cols > *')),
+      foot = document.querySelector('.foot');
   function fit() {
     var d = document.documentElement;
     d.classList.remove('no-fit');
     var f = foot.getBoundingClientRect().top + 1;
-    var over = cols.getBoundingClientRect().bottom > f || (list && list.scrollHeight > list.clientHeight + 1);
+    var over = cols.some(function (c) { return c.getBoundingClientRect().bottom > f; }) || (list && list.scrollHeight > list.clientHeight + 1);
     d.classList.toggle('no-fit', over);
   }
-  if (stage && cols && foot && window.ResizeObserver) {
+  if (stage && cols.length && foot && window.ResizeObserver) {
     var fitRaf = 0, ro = new ResizeObserver(function () {   // a frame later: never inside the observer's own layout pass
       if (!fitRaf) fitRaf = requestAnimationFrame(function () { fitRaf = 0; fit(); });
     });
-    [stage, cols, document.documentElement].forEach(function (el) { ro.observe(el); });
+    [stage, document.documentElement].concat(cols).forEach(function (el) { ro.observe(el); });
     fit();
   }
 
@@ -58,16 +60,9 @@
         }
       });
       current = id;
-      blurbs.forEach(function (li) { li.classList.toggle('is-active', li.dataset.demo === id); });
     }
     if (writeHash) history.replaceState(null, '', '#' + id);
   }
-  // demos.html: the demo names in the left column open their demo (no jump to the section) and the open one shows its explainer
-  var blurbs = Array.prototype.slice.call(document.querySelectorAll('.demo-blurb[data-demo]'));
-  if (blurbs.length) document.querySelector('.demo-blurbs').classList.add('has-active');
-  blurbs.forEach(function (li) {
-    li.querySelector('.demo-name').addEventListener('click', function (e) { e.preventDefault(); select(li.dataset.demo, true); });
-  });
   function fromHash() {
     var id = location.hash.slice(1);
     return SHOWCASES.some(function (sc) { return sc.id === id; }) ? id : null;
@@ -86,6 +81,10 @@
   });
   if (tabBar) window.addEventListener('hashchange', function () { var id = fromHash(); if (id) select(id, false); });
   if (tabBar) select(fromHash() || SHOWCASES[0].id, false);
+  // a demo's own page has no tabs: its one showcase is simply shown (it starts its teaching lines and sizes itself on this)
+  Array.prototype.forEach.call(document.querySelectorAll('.demo-page section.dog'), function (panel) {
+    panel.dispatchEvent(new CustomEvent('showcase:show'));
+  });
 
   // projects + preview
   var list = $('project-list'), preview = $('project-preview');

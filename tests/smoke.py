@@ -7,6 +7,7 @@ messages. Then the "gradient golf" tab: switching, a swing on hole 1 sinking wit
 chips, playing by keyboard, and one screen at the default and expanded split in light and dark.
 Exits non-zero on any FAIL."""
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -628,7 +629,8 @@ HEADER_JS = """() => {
            resume: document.getElementById('link-resume') && [document.getElementById('link-resume').target, new URL(document.getElementById('link-resume').href).pathname.split('/').pop()],
            footText: line.textContent.replace(/\\s+/g, ' ').trim() };
 }"""
-HEADER_PAGES = [("home", None, "home"), ("projects index", "projects/index.html", "projects"), ("project page", "projects/raster.html", "projects"), ("demos", "demos.html", "demos")]
+HEADER_PAGES = [("home", None, "home"), ("projects index", "projects/index.html", "projects"), ("project page", "projects/raster.html", "projects"), ("demos", "demos.html", "demos"),
+                ("demo page golf", "demos/golf.html", "demos"), ("demo page dog-lab", "demos/dog-lab.html", "demos"), ("demo page sfm", "demos/sfm.html", "demos")]
 
 
 def header_checks(browser):
@@ -966,34 +968,133 @@ def split_checks(browser):
     page.close()
 
 
+DEMO_PAGES = [("golf", "gradient golf", "#golf-canvas"), ("dog-lab", "dog lab", "#dog-canvas"), ("sfm", "sfm in a box", "#sfm-canvas")]   # demos/<name>.html, in card order
+DEMO_SCRIPT_RE = r"/(brain|dog|sfm-core|sfm|golf-core|golf|split|lucky-cat|temple|snack-machine|golf-props)\.js$"
+DEMO_SECTIONS = ["the idea", "what you see", "try this", "why I built it"]
+DEMO_FIT_JS = """() => {
+  const de = document.documentElement, r = s => document.querySelector(s).getBoundingClientRect(), f = r('.foot');
+  return { v: de.scrollHeight - innerHeight, h: de.scrollWidth - innerWidth, demoGap: Math.round(f.top - r('section.dog .dog-live').bottom),
+           textGap: Math.round(f.top - r('.demo-text').bottom), textBeside: r('.demo-text').left >= r('section.dog').right - 0.5 };
+}"""
+HIDE_JS = "h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }"
+CANVAS_W_JS = "s => Math.round(document.querySelector(s).getBoundingClientRect().width)"
+
+
 def demos_checks(browser):
-    ids = ["dog-lab", "sfm", "golf"]
+    """demos.html is a chooser: three cards, each one link to the demo's own page. No demo runs on it."""
+    names = [n for n, _, _ in DEMO_PAGES]
     for size, label in ((DESKTOP_VIEWPORT, "desktop"), (MOBILE_VIEWPORT, "390px")):
         page = open_page(browser, size, path="demos.html")
         navs = page.eval_on_selector_all(".keys a", "els => els.map(a => [a.textContent, a.getAttribute('aria-current')])")
         check(f"demos ({label}): nav marks demos current", navs == [["home", None], ["projects", None], ["demos", "page"]], str(navs))
-        seen, scrolls = [], []
-        for i in ids:
-            page.click(f"#tab-{i}")
-            page.wait_for_timeout(300)
-            seen.append([page.is_visible(f"#{j}") for j in ids])
-            scrolls.append(page.evaluate("document.documentElement.scrollHeight - innerHeight"))
+        cards = page.evaluate("""[...document.querySelectorAll('.demo-cards a.demo-card')].map(a => { const i = a.querySelector('img'), r = a.getBoundingClientRect();
+          return { href: a.getAttribute('href'), name: a.querySelector('.demo-card-name').textContent, img: i.complete && i.naturalWidth > 0, alt: i.alt.length > 20,
+                   open: a.querySelector('.demo-card-open').textContent, top: Math.round(r.top), bottom: Math.round(r.bottom), links: a.querySelectorAll('a').length }; })""")
+        check(f"demos ({label}): three cards in order golf, dog lab, sfm, each linking to its page", [c["href"] for c in cards] == [f"demos/{n}.html" for n in names]
+              and [c["name"] for c in cards] == [t for _, t, _ in DEMO_PAGES] and all(c["open"] == "open →" and c["links"] == 0 for c in cards), str(cards))
+        check(f"demos ({label}): every card picture loads and has alt text", len(cards) == 3 and all(c["img"] and c["alt"] for c in cards), str(cards))
         if size == DESKTOP_VIEWPORT:
-            check(f"demos ({label}): every demo fits one screen at {size[0]}x{size[1]}", max(scrolls) <= 0, str(scrolls))
-        check(f"demos ({label}): the three tabs switch panels", seen == [[k == n for k in range(3)] for n in range(3)], str(seen))
-        check(f"demos ({label}): a one-line description for each demo", page.locator(".demo-blurb").count() == 3)
-        rel = page.eval_on_selector_all(".demo-blurb a", "els => els.map(a => [a.closest('li').querySelector('b').textContent, a.getAttribute('href')])")
-        check(f"demos ({label}): sfm in a box links to its project", rel == [["sfm in a box", "projects/raster.html"]], str(rel))
+            check(f"demos ({label}): cards side by side", len({c["top"] for c in cards}) == 1, str(cards))
+        else:
+            check(f"demos ({label}): cards stacked", all(cards[i + 1]["top"] >= cards[i]["bottom"] for i in range(2)), str(cards))
+        check(f"demos ({label}): the one-line intro, not the old showcase line", page.inner_text(".demos-lede") == "interactive versions of ideas I've learned. pick one."
+              and page.locator(".showcase-intro, .demo-blurb, #showcase-tabs").count() == 0)
+        scripts = page.eval_on_selector_all("script[src]", "els => els.map(e => e.getAttribute('src'))")
+        check(f"demos ({label}): no demo scripts load", not [x for x in scripts if re.search(DEMO_SCRIPT_RE, x)]
+              and page.evaluate("!window.DogBrain && !window.SfmCore && !window.GolfCore") and page.locator("canvas").count() == 0, str(scripts))
         o = page.evaluate("document.documentElement.scrollWidth - innerWidth")
         check(f"demos ({label}): no horizontal overflow", o <= 0, f"{o}px")
         check(f"demos ({label}): no console errors", not page.errors, "; ".join(page.errors))
         page.close()
     page = open_page(browser, DESKTOP_VIEWPORT, path="demos.html")
-    page.evaluate("window.__hid = []; ['dog-lab','sfm','golf'].forEach(i => document.getElementById(i).addEventListener('showcase:hide', () => window.__hid.push(i)))")
-    page.click("#tab-sfm")
-    page.click("#tab-golf")
-    hid = page.evaluate("window.__hid")
-    check("demos: switching tabs sends showcase:hide to the hidden demo", hid == ["dog-lab", "sfm"], str(hid))
+    page.click('a.demo-card[href="demos/dog-lab.html"]'); page.wait_for_load_state()
+    check("demos: a card opens its demo page", page.url.endswith("/demos/dog-lab.html"), page.url)
+    page.close()
+
+    for name, title, canvas in DEMO_PAGES:
+        path = f"demos/{name}.html"
+        for size in NO_SCROLL_VIEWPORTS:
+            home = open_page(browser, size)
+            home.click(f"#tab-{name}"); home.wait_for_timeout(SPLIT_ANIM_WAIT_MS)
+            home_w = home.evaluate(CANVAS_W_JS, canvas)
+            home.close()
+            page = open_page(browser, size, path=path)
+            label = f"demo page {name} {size[0]}x{size[1]}"
+            if size == NO_SCROLL_VIEWPORTS[0]:
+                navs = page.eval_on_selector_all(".keys a", "els => els.map(a => [a.textContent, a.getAttribute('aria-current')])")
+                check(f"demo page {name}: nav marks demos current", navs == [["home", None], ["projects", None], ["demos", "page"]], str(navs))
+                check(f"demo page {name}: back link to all demos, then the title", [page.inner_text(".back a"), page.get_attribute(".back a", "href"), page.inner_text("main h1")]
+                      == ["← all demos", "../demos.html", title], page.inner_text("main h1"))
+                heads = page.eval_on_selector_all(".demo-text h2", "els => els.map(e => e.textContent)")
+                check(f"demo page {name}: the four text sections, each with its text", heads == DEMO_SECTIONS
+                      and page.evaluate("[...document.querySelectorAll('.demo-text section p')].every(p => p.textContent.length > 40)"), str(heads))
+                rel = page.eval_on_selector_all(".demo-text a", "els => els.map(a => [a.textContent, a.getAttribute('href')])")
+                check(f"demo page {name}: " + ("links its project (raster)" if name == "sfm" else "no project link"),
+                      rel == ([["related project: True-scale 3D from drones →", "../projects/raster.html"]] if name == "sfm" else []), str(rel))
+                check(f"demo page {name}: no tabs, no split, no expand", page.locator("#showcase-tabs, #split, #split-toggle, [role=tabpanel]").count() == 0)
+                scripts = page.eval_on_selector_all("script[src]", "els => els.map(e => e.getAttribute('src'))")
+                others = [x for x in scripts if re.search(DEMO_SCRIPT_RE, x) and not any(k in x for k in {"golf": ["golf"], "dog-lab": ["brain", "dog"], "sfm": ["sfm", "lucky-cat", "temple", "snack-machine"]}[name])]
+                check(f"demo page {name}: loads only its own demo's scripts", not others, str(others))
+            inked = name == "dog-lab" or page.evaluate("s => { const c = document.querySelector(s), b = document.createElement('canvas'); b.width = c.width; b.height = c.height; return c.width > 0 && c.toDataURL() !== b.toDataURL(); }", canvas)   # (sprites over file:// taint the dog's canvas: its data-art check below stands in)
+            check(label + ": the demo runs (js-ready, canvas drawn)", page.evaluate("document.querySelector('section.dog').classList.contains('js-ready')") and inked)
+            if name == "dog-lab":
+                check(label + ": all sprites load from ../assets/", page.get_attribute("#dog-lab", "data-art") == "sprites", page.get_attribute("#dog-lab", "data-art"))
+            w = page.evaluate(CANVAS_W_JS, canvas)
+            check(label + ": the demo grows into its column (bigger than on home)", w > home_w, f"{w}px here, {home_w}px on home")
+            for theme in ("light", "dark"):
+                if page.evaluate("document.documentElement.dataset.theme") != theme:
+                    page.click("#theme-toggle"); page.wait_for_timeout(CLICK_WAIT_MS)
+                o = page.evaluate(DEMO_FIT_JS)
+                check(label + f", {theme}: one screen, demo and text side by side, both above the footer",
+                      o["v"] <= 0 and o["h"] <= 0 and o["demoGap"] >= 0 and o["textGap"] >= 0 and o["textBeside"], str(o))
+            if name == "sfm":                                # the strip at its busiest
+                while not page.is_disabled("#sfm-add"):
+                    page.click("#sfm-add")
+                page.click("#sfm-film")
+                page.wait_for_function(f"document.getElementById('sfm-stat-frames').textContent === '{SFM_FILM_FRAMES}'", timeout=SFM_FILM_TIMEOUT_MS)
+                o = page.evaluate(DEMO_FIT_JS)
+                check(label + ": still one screen with 16 cameras + film", o["v"] <= 0 and o["h"] <= 0 and o["demoGap"] >= 0, str(o))
+            if name == "golf":
+                page.click("#golf-swing")
+                page.wait_for_function("document.getElementById('golf').dataset.status", timeout=GOLF_SWING_TIMEOUT_MS)
+                o = page.evaluate(DEMO_FIT_JS)
+                check(label + ": still one screen after a swing", o["v"] <= 0 and o["h"] <= 0 and o["demoGap"] >= 0, str(o))
+            check(label + ": no console errors", not page.errors, "; ".join(page.errors))
+            page.close()
+
+        page = open_page(browser, MOBILE_VIEWPORT, path=path)
+        o = page.evaluate("""(() => { const r = s => document.querySelector(s).getBoundingClientRect();
+          return { h: document.documentElement.scrollWidth - innerWidth, order: r('main h1').bottom <= r('section.dog').top && r('section.dog').bottom <= r('.demo-text').top,
+                   ready: document.querySelector('section.dog').classList.contains('js-ready') }; })()""")
+        check(f"demo page {name} at 390px: title, demo, then text; no horizontal overflow", o["h"] <= 0 and o["order"] and o["ready"], str(o))
+        check(f"demo page {name} at 390px: no console errors", not page.errors, "; ".join(page.errors))
+        page.close()
+
+    # the demos still stop when nobody can see them (on home, a hidden tab; here, a hidden browser tab)
+    page = open_page(browser, DESKTOP_VIEWPORT, path="demos/dog-lab.html")
+    check("demo page dog-lab: opens with the first teaching line", page.inner_text("#dog-context") == "it starts knowing nothing: every move is a guess.", repr(page.inner_text("#dog-context")))
+    page.evaluate(WATCH_DOG_JS)
+    page.wait_for_timeout(SFM_STEADY_MS)
+    walked = page.evaluate("window.__steps")
+    page.evaluate(HIDE_JS, True); page.evaluate("window.__steps = 0"); page.wait_for_timeout(SFM_STEADY_MS)
+    hidden = page.evaluate("window.__steps")
+    page.evaluate(HIDE_JS, False); page.evaluate("window.__steps = 0"); page.wait_for_timeout(2 * SFM_STEADY_MS)   # (it may be resting after an attempt)
+    check("demo page dog-lab: the dog walks, stops while the page is hidden, walks again", walked > 0 and hidden == 0 and page.evaluate("window.__steps") > 0, f"{walked}, {hidden}")
+    page.close()
+    page = open_page(browser, DESKTOP_VIEWPORT, path="demos/sfm.html")
+    check("demo page sfm: opens with the first teaching line", page.inner_text("#sfm-context") == SFM_TEACH_FIRST, repr(page.inner_text("#sfm-context")))
+    az = lambda: page.get_attribute("#sfm-recon", "data-az")
+    a0 = az(); page.wait_for_timeout(SFM_SPIN_WAIT_MS); a1 = az()
+    page.evaluate(HIDE_JS, True); page.wait_for_timeout(100); a2 = az(); page.wait_for_timeout(SFM_SPIN_WAIT_MS); a3 = az()
+    check("demo page sfm: the reconstruction spins, and stops while the page is hidden", a0 != a1 and a2 == a3, f"{a0} {a1} {a2} {a3}")
+    page.close()
+    page = open_page(browser, DESKTOP_VIEWPORT, path="demos/golf.html")
+    check("demo page golf: opens with the first teaching line", page.inner_text("#golf-context") == GOLF_INTRO, repr(page.inner_text("#golf-context")))
+    page.click("#golf-swing"); page.evaluate(HIDE_JS, True); page.wait_for_timeout(GOLF_SWING_TIMEOUT_MS // 2)
+    paused = page.evaluate("!document.getElementById('golf').dataset.status")
+    page.evaluate(HIDE_JS, False)
+    page.wait_for_function("document.getElementById('golf').dataset.status", timeout=GOLF_SWING_TIMEOUT_MS)
+    check("demo page golf: a swing holds while the page is hidden and finishes once it is back", paused)
     page.close()
 
 

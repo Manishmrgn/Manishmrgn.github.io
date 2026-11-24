@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SfM in a box — Manishwaran Murugan</title>
+  <meta name="description" content="structure from motion, rebuilt from cameras you drag. move them around a voxel object and watch points appear in 3D.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://manishwaranmurugan.com/demos/sfm.html">
+  <meta name="theme-color" id="tc-light" content="#f5f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" id="tc-dark" content="#141413" media="(prefers-color-scheme: dark)">
+  <script>var d=document.documentElement,t;try{t=localStorage.getItem("portfolio-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=t</script>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Manishwaran Murugan">
+  <meta property="og:title" content="SfM in a box — Manishwaran Murugan">
+  <meta property="og:description" content="structure from motion, rebuilt from cameras you drag. move them around a voxel object and watch points appear in 3D.">
+  <meta property="og:url" content="https://manishwaranmurugan.com/demos/sfm.html">
+  <meta property="og:image" content="https://manishwaranmurugan.com/assets/demos/sfm.jpg">
+  <meta property="og:image:alt" content="Left: a voxel snack machine on a ground tile, ringed by five numbered cameras. Right: the same machine rebuilt as a cloud of green 3D points.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Silkscreen&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script defer src="../js/theme.js"></script>
+  <script defer src="../js/sfm-core.js"></script>
+  <script defer src="../assets/models/lucky-cat.js"></script>
+  <script defer src="../assets/models/temple.js"></script>
+  <script defer src="../assets/models/snack-machine.js"></script>
+  <script defer src="../js/sfm.js"></script>
+  <script defer src="../js/site.js"></script>
+</head>
+<body class="sub demo-body">
+  <div class="page">
+    <header class="masthead slim">
+      <a class="brand" href="../index.html">Manishwaran Murugan</a>
+      <div class="top-r">
+        <nav class="keys" aria-label="site"><a class="key" href="../index.html">home</a><a class="key" href="../projects/index.html">projects</a><a class="key" href="../demos.html" aria-current="page">demos</a></nav>
+        <p class="top-links"><a id="link-resume" class="resume" href="../assets/Manishwaran-Murugan-Resume.pdf" target="_blank" rel="noopener">resume<span aria-hidden="true">&nbsp;↓</span></a><span class="sep" aria-hidden="true"> · </span><a id="link-github" href="https://github.com/Manishmrgn">github</a><span class="sep" aria-hidden="true"> · </span><a id="link-linkedin" href="https://www.linkedin.com/in/Manishmrgn">linkedin</a><span class="sep" aria-hidden="true"> · </span><a id="link-email" href="mailto:muruganmanishwaran@gmail.com">muruganmanishwaran@gmail.com</a></p>
+      </div>
+    </header>
+    <main class="demo-page">
+      <p class="back"><a href="../demos.html">← all demos</a></p>
+      <h1>sfm in a box</h1>
+      <div class="demo-cols">
+      <div class="demo-stage">
+      <section class="dog sfm" id="sfm" aria-label="Structure from motion: cameras around a voxel snack machine rebuild it in 3D" data-fill>
+        <p class="dog-fallback">A small voxel snack machine normally gets rebuilt in 3D from a few cameras here, live in your browser. It needs canvas and JavaScript to run.</p>
+
+        <div class="dog-live">
+          <div class="dog-head" id="sfm-head">
+            <p class="dog-title">live structure from motion</p>
+            <button type="button" class="help-btn" id="sfm-help" aria-expanded="false" aria-controls="sfm-pop" aria-label="what am I looking at?" title="what am I looking at?">?</button>
+            <div class="rl-pop" id="sfm-pop" tabindex="-1" hidden>
+              <ul>
+                <li>cameras: one view (photo) each</li>
+                <li>coral dots: features worth tracking</li>
+                <li>green lines: matches, same spot in two views</li>
+                <li>triangulation: two rays cross at a 3D point</li>
+                <li>reprojection error: how far points miss their dots</li>
+                <li>refine: bundle adjustment nudges poses and points to shrink it</li>
+                <li>voxels: points binned into a grid; compare: vs the true model</li>
+                <li>real SfM matches by appearance (descriptors); here the matching is given, the geometry is real</li>
+              </ul>
+            </div>
+          </div>
+          <p class="dog-context" id="sfm-context" aria-live="polite">drag the cameras. points seen twice become 3D.</p>
+
+          <div class="sfm-split">
+            <div class="sfm-pane">
+              <p class="sfm-cap"><span class="sfm-lead">real world · </span><span class="sfm-objs" id="sfm-objs" role="group" aria-label="what to scan"><button type="button" id="sfm-obj-snack" aria-pressed="true" title="scan the snack machine: shaded panels and busy snack rows">snacks</button><span aria-hidden="true"> · </span><button type="button" id="sfm-obj-temple" aria-pressed="false" title="scan the Japanese temple">temple</button><span aria-hidden="true"> · </span><button type="button" id="sfm-obj-cat" aria-pressed="false" title="scan the lucky cat: smooth white fur has fewer corners to match">lucky cat</button></span></p>
+              <div class="sfm-scene" id="sfm-scene">
+                <canvas id="sfm-canvas" role="img" aria-label="The real world: an isometric voxel snack machine (or temple, or lucky cat) on a ground tile, ringed by cameras you can drag."></canvas>
+                <button type="button" class="sfm-x" id="sfm-x" title="remove this camera" hidden>×</button>
+              </div>
+            </div>
+            <div class="sfm-pane">
+              <p class="sfm-cap">what it reconstructed<span class="sfm-lead"> · drag to spin</span></p>
+              <canvas id="sfm-recon" class="sfm-recon" tabindex="0" role="img" data-mode="points" aria-label="3D reconstruction. Drag or use the arrow keys to rotate it."></canvas>
+              <div class="sfm-modes" role="group" aria-label="how to show the reconstruction">
+                <button type="button" id="sfm-mode-points" aria-pressed="true" title="the sparse triangulated points, nearer ones larger">points</button><span aria-hidden="true"> · </span><button type="button" id="sfm-mode-voxels" aria-pressed="false" title="bin the points into a coarse voxel grid">voxels</button><span aria-hidden="true"> · </span><button type="button" id="sfm-mode-compare" aria-pressed="false" title="the points inside a faint wireframe of the true model, so gaps and smear show">compare</button>
+              </div>
+            </div>
+          </div>
+          <div class="sfm-strip" id="sfm-strip" role="group" aria-label="What each camera sees. If there are too many to fit, this strip scrolls sideways.">
+            <div class="sfm-strip-in">
+              <canvas id="sfm-thumbs" role="img" title="click a view to select its camera"
+                aria-label="What each camera sees: the object with its detected features as coral dots. Green lines join matches between the selected camera and its best partner."></canvas>
+              <button type="button" class="sfm-film-thumb" id="sfm-film-thumb" role="slider" aria-valuemin="1" aria-valuemax="24" aria-valuenow="1" aria-label="film" title="the film: hover or use the arrow keys to scrub its frames" hidden></button>
+              <button type="button" class="sfm-film-x" id="sfm-film-x" aria-label="remove the film" title="remove the film" hidden>×</button>
+            </div>
+          </div>
+
+          <div class="toolbox" role="toolbar" aria-label="Scan controls">
+            <button type="button" id="sfm-add" title="add a camera in the widest gap on the ring (16 at most)">+ camera</button><span aria-hidden="true"> · </span><button type="button" id="sfm-film" title="walk a phone once round the object: a 24-frame video. filming again replaces it">film it</button><span aria-hidden="true"> · </span><button type="button" id="sfm-refine" title="bundle adjustment: nudge the camera poses and the points until reprojection error shrinks">refine</button><span aria-hidden="true"> · </span><button type="button" id="sfm-rays" aria-pressed="false" title="draw the rays from the selected camera and its partner to their points">show rays</button>
+          </div>
+
+          <p class="dog-stats" id="sfm-stats">
+            <span title="views: each camera is one photo of the object">cameras <b id="sfm-stat-cams">0</b></span> ·
+            <span title="frames: the film's video frames. they add views, but you can't drag them">frames <b id="sfm-stat-frames">0</b></span> ·
+            <span title="feature pairs: the same landmark found in two views">matches <b id="sfm-stat-matches">0</b></span> ·
+            <span title="landmarks seen by two or more cameras, triangulated from their noisy pixels">3D points <b id="sfm-stat-points">0</b></span> ·
+            <span title="RMS distance between where each 3D point projects and where its feature was detected">reprojection error <b id="sfm-stat-err">—</b></span>
+          </p>
+
+          <p class="sr-only" id="sfm-live" aria-live="polite"></p>
+        </div>
+      </section>
+      </div>
+      <div class="demo-text">
+        <section><h2>the idea</h2><p>structure from motion turns ordinary photos into 3D. when the same spot shows up in two photos taken from different places, you can draw a line from each camera through it. where the lines cross is that spot, in 3D.</p></section>
+        <section><h2>what you see</h2><p>each camera takes a "photo" (the strip). green lines join the same spot in two photos, crossing rays become 3D points, and "refine" nudges the cameras and points until everything lines up.</p></section>
+        <section><h2>try this</h2><p>drag a camera around the object and watch points appear. with a single camera nothing becomes 3D: it takes two views.</p></section>
+        <section><h2>why I built it</h2><p>I learned structure from motion during my research internship at IISc, where we rebuilt scenes from drone photos in 3D and used markers to give them real-world scale. this is the core idea, small enough to play with.</p></section>
+        <p class="demo-rel"><a href="../projects/raster.html">related project: True-scale 3D from drones →</a></p>
+      </div>
+      </div>
+    </main>
+    <footer class="foot">
+      <svg class="gizmo" viewBox="0 0 40 32" width="40" height="32" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1">
+          <line x1="18" y1="18" x2="32" y2="25"/>
+          <line x1="18" y1="18" x2="4" y2="25"/>
+          <line x1="18" y1="18" x2="18" y2="3"/>
+        </g>
+        <g font-size="7" fill="currentColor">
+          <text x="34" y="30">x</text>
+          <text x="0" y="30">y</text>
+          <text x="21" y="7">z</text>
+        </g>
+      </svg>
+      <p class="foot-line">
+        santa clara · <time id="clock">--:--</time> ·
+        <button type="button" class="credits-btn" popovertarget="credits" title="dog: Stylized Dog by Sod's Low, CC BY 4.0 · blocks: Kenney, CC0 · cat: Voxel Lucky Cat by LN3D, CC BY 4.0 · temple: Japanese Temple by stephenk232, CC BY 4.0 · snack machine: Red Snack Machine by eduardo silva bomfim, CC BY 4.0 · golf cart: Golf Cart by NZFawkes, CC BY 4.0">credits</button>
+        <button type="button" class="theme-sw" id="theme-toggle" role="switch" aria-checked="false" aria-label="dark mode" title="switch to dark"><span class="knob" aria-hidden="true"><svg class="sun" viewBox="0 0 10 10" width="10" height="10" shape-rendering="crispEdges" fill="currentColor"><path d="M4 0h2v1h-2zM1 1h1v1h-1zM4 1h2v1h-2zM8 1h1v1h-1zM3 2h4v1h-4zM2 3h6v1h-6zM0 4h10v1h-10zM0 5h10v1h-10zM2 6h6v1h-6zM3 7h4v1h-4zM1 8h1v1h-1zM4 8h2v1h-2zM8 8h1v1h-1zM4 9h2v1h-2z"/></svg><svg class="moon" viewBox="0 0 10 10" width="10" height="10" shape-rendering="crispEdges" fill="currentColor"><path d="M3 0h4v1h-4zM2 1h3v1h-3zM1 2h3v1h-3zM1 3h3v1h-3zM1 4h3v1h-3zM1 5h3v1h-3zM2 6h3v1h-3zM3 7h6v1h-6zM4 8h4v1h-4z"/></svg></span></button>
+      </p>
+      <div id="credits" class="credits" popover>
+        <p>dog — <a href="https://sketchfab.com/3d-models/stylized-dog-f8197b0813aa4d9cacb7c3939459950b" rel="noopener">Stylized Dog</a> by Sod's Low, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>cat — <a href="https://sketchfab.com/3d-models/voxel-lucky-cat-9635b45c72e748009a62ea7e562bbf27" rel="noopener">Voxel Lucky Cat</a> by LN3D, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>temple — <a href="https://sketchfab.com/3d-models/japanese-temple-9e29617893a54811b418576f11bfaa02" rel="noopener">Japanese Temple</a> by stephenk232, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>snack machine — <a href="https://sketchfab.com/3d-models/red-snack-machine-f6206e0c2b2242ce9688d76d55381ce3" rel="noopener">Red Snack Machine</a> by eduardo silva bomfim, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>golf cart — <a href="https://sketchfab.com/3d-models/golf-cart-db115793a8274dc18b2b277bf6c97703" rel="noopener">Golf Cart</a> by NZFawkes, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></p>
+        <p>blocks — <a href="https://www.kenney.nl" rel="noopener">Kenney</a>, CC0</p>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
