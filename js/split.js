@@ -34,7 +34,7 @@
     stage.style.setProperty('--r', value + 'fr');
     sep.setAttribute('aria-valuenow', String(Math.round(value)));
     var open = value >= (DEFAULT + EXPANDED) / 2;   // "shrink" once past the halfway mark
-    toggle.innerHTML = (open ? ICON_SHRINK : ICON_EXPAND) + (open ? ' shrink' : ' expand');
+    toggle.innerHTML = (open ? ICON_SHRINK : ICON_EXPAND) + '<span class="key-label"> ' + (open ? 'shrink' : 'expand') + '</span>';
     toggle.dataset.open = open ? '1' : '';
   }
   function set(v) { stopAnim(); apply(v); save(); }

@@ -118,9 +118,9 @@ test('page order: meta, with, tags, my part, hero figure, problem; other figures
 test('the with line names the advisors once', () => {
   const { render } = require(path.join(root, 'tools', 'build.js'));
   const two = render([Object.assign({}, PROJECTS[0], { with: ['A B', 'C D', 'advisor: Dr. E (X)', 'advisor: Dr. F (Y)'] })])['projects/' + PROJECTS[0].slug + '.html'];
-  assert.ok(two.includes('<p class="proj-with">with A B, C D · advisors: Dr. E (X), Dr. F (Y)</p>'), 'two advisors');
+  assert.ok(two.includes('<p class="proj-with">with A B, C D<span class="sep"> · </span>advisors: Dr. E (X), Dr. F (Y)</p>'), 'two advisors');
   const one = render([Object.assign({}, PROJECTS[0], { with: ['A B', 'advisor: Dr. E'] })])['projects/' + PROJECTS[0].slug + '.html'];
-  assert.ok(one.includes('<p class="proj-with">with A B · advisor: Dr. E</p>'), 'one advisor');
+  assert.ok(one.includes('<p class="proj-with">with A B<span class="sep"> · </span>advisor: Dr. E</p>'), 'one advisor');
   PROJECTS.forEach(p => assert.ok(!/advisor: [^<]*advisor:/.test(pages['projects/' + p.slug + '.html']), p.slug + ' repeats advisor:'));
 });
 

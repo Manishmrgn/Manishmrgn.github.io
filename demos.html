@@ -49,10 +49,26 @@
       <div class="demos-intro">
       <h1>demos</h1>
       <p class="showcase-intro">a few concepts i loved learning. i rebuilt them in voxels so you can learn them too: poke around.</p>
+      <!-- the entry for the open demo expands into its explainer (js/site.js marks it .is-active); without JS every explainer shows -->
       <ul class="demo-blurbs">
-        <li class="demo-blurb"><b>dog lab</b> a dog learning to reach a bone by reinforcement learning</li>
-        <li class="demo-blurb"><b>sfm in a box</b> structure from motion, rebuilt from cameras you drag · <a href="projects/raster.html">related project: True-scale 3D from drones →</a></li>
-        <li class="demo-blurb"><b>gradient golf</b> gradient descent played as voxel mini-golf</li>
+        <li class="demo-blurb" data-demo="dog-lab"><a class="demo-name" href="#dog-lab">dog lab</a> a dog learning to reach a bone by reinforcement learning
+          <div class="demo-explain">
+            <p><b>the idea</b> reinforcement learning is learning by trial and error. nobody shows the dog the way. it only gets points: the bone is good, falling into a gap is bad, and every step costs a little.</p>
+            <p><b>what you see</b> at first it wanders at random ("zoomies" is how often it explores on purpose). every try updates a tiny neural network, the little brain on the right, that guesses how good each move is. green tiles are where it now expects a reward; the dashed line is its plan.</p>
+            <p><b>try this</b> drop a block in its path or move the bone, and watch it relearn. it all runs live in your browser; nothing is pre-trained.</p>
+          </div></li>
+        <li class="demo-blurb" data-demo="sfm"><a class="demo-name" href="#sfm">sfm in a box</a> structure from motion, rebuilt from cameras you drag · <a href="projects/raster.html">related project: True-scale 3D from drones →</a>
+          <div class="demo-explain">
+            <p><b>the idea</b> structure from motion turns ordinary photos into 3D. when the same spot shows up in two photos taken from different places, you can draw a line from each camera through it. where the lines cross is that spot, in 3D.</p>
+            <p><b>what you see</b> each camera takes a "photo" (the strip). green lines join the same spot in two photos, crossing rays become 3D points, and "refine" nudges the cameras and points until everything lines up.</p>
+            <p><b>try this</b> drag a camera around the object and watch points appear. with a single camera nothing becomes 3D: it takes two views.</p>
+          </div></li>
+        <li class="demo-blurb" data-demo="golf"><a class="demo-name" href="#golf">gradient golf</a> gradient descent played as voxel mini-golf
+          <div class="demo-explain">
+            <p><b>the idea</b> training a model means finding the settings with the lowest error. gradient descent does it like walking downhill in fog: feel the slope where you stand, step downhill, repeat.</p>
+            <p><b>what you see</b> the course is the error (the "loss"), and lower is better. the ball is the model, each hop is one step, and the green arrow points straight downhill. the learning rate is the step size.</p>
+            <p><b>try this</b> a tiny learning rate crawls and a huge one overshoots and flies off. use momentum to roll out of the fake hole, and adam to cross the flat plateau. your score is the number of steps.</p>
+          </div></li>
       </ul>
       </div>
       <div class="showcases">

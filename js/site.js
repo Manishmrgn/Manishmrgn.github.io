@@ -58,9 +58,16 @@
         }
       });
       current = id;
+      blurbs.forEach(function (li) { li.classList.toggle('is-active', li.dataset.demo === id); });
     }
     if (writeHash) history.replaceState(null, '', '#' + id);
   }
+  // demos.html: the demo names in the left column open their demo (no jump to the section) and the open one shows its explainer
+  var blurbs = Array.prototype.slice.call(document.querySelectorAll('.demo-blurb[data-demo]'));
+  if (blurbs.length) document.querySelector('.demo-blurbs').classList.add('has-active');
+  blurbs.forEach(function (li) {
+    li.querySelector('.demo-name').addEventListener('click', function (e) { e.preventDefault(); select(li.dataset.demo, true); });
+  });
   function fromHash() {
     var id = location.hash.slice(1);
     return SHOWCASES.some(function (sc) { return sc.id === id; }) ? id : null;

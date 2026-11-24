@@ -188,19 +188,27 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 /* demos.html: a wide scrolling page; the showcase block is full width */
 .page > main.demos { max-width: none; }
 @media (min-width: 1100px) {   /* the blurbs beside the showcase: it gets the width and the page stays one screen */
-  .page > main.demos { display: grid; grid-template-columns: minmax(0, 17em) minmax(0, 1fr); column-gap: clamp(40px, 5vw, 80px); align-items: start; padding-top: 20px; }
+  .page > main.demos { display: grid; grid-template-columns: minmax(0, 22em) minmax(0, 1fr); column-gap: clamp(40px, 5vw, 80px); align-items: start; padding-top: 20px; }
   .demos .demo-blurb { margin-top: 6px; }
   .demos .showcases { grid-area: auto; }   /* (home places it in the stage's "dog" area) */
 }
 .demo-blurbs { margin: 8px 0 14px; font: 12px/1.6 var(--mono); color: var(--ink-3); }
 .demo-blurb b { color: var(--ink-2); font-weight: 500; margin-right: 8px; }
 .demo-blurb a { color: var(--accent-text); }
+.demo-blurb a.demo-name { color: var(--ink-2); font-weight: 500; margin-right: 8px; text-decoration: none; border-bottom: 1px solid var(--line); }
+.demo-blurb a.demo-name:hover, .demo-blurb.is-active a.demo-name { color: var(--ink); border-bottom-color: var(--ink); }
+.demo-explain { margin: 8px 0 4px; padding-left: 10px; border-left: 2px solid var(--accent); }
+.demo-explain p { font: 13.5px/1.45 var(--serif); color: var(--ink-2); }
+.demo-explain p + p { margin-top: 6px; }
+.demo-explain b { font: 500 10.5px/1 var(--mono); letter-spacing: 0.02em; color: var(--ink-3); margin-right: 6px; }
+.demo-blurbs.has-active .demo-blurb:not(.is-active) .demo-explain { display: none; }   /* JS on: only the open demo explains itself */
 .back { font: 12px/1.6 var(--mono); margin: 0 0 18px; }
 .back a, .proj-pn a { color: var(--ink-2); text-decoration: none; }
 .back a:hover, .proj-pn a:hover { color: var(--ink); text-decoration: underline; }
 .proj-meta { font: 12px/1.6 var(--mono); color: var(--ink-2); margin-top: 8px; }
 .proj-meta a, .proj-pdf a { color: var(--accent-text); }
 .proj-with { font: 12px/1.6 var(--mono); color: var(--ink-3); margin-top: 2px; }
+@media (max-width: 599px) { .proj-with .sep { display: block; height: 0; overflow: hidden; } }   /* phone: people and advisors on their own lines, no "·" left dangling at a wrap */
 .proj-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font: 11px/1.6 var(--mono); color: var(--ink-3); }
 .proj-tags li { padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; }
 .proj-mypart { margin-top: 22px; font-size: 18px; line-height: 1.5; }
@@ -272,7 +280,7 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .preview-media {
   height: 112px; margin-top: 10px;
   border: 1px solid var(--line); border-radius: 4px;
-  background: var(--paper) center / cover no-repeat;   /* a fixed crop, whatever the figure's shape; the page has the whole figure */
+  background: var(--paper) top / cover no-repeat;   /* a fixed crop from the top, whatever the figure's shape (debris stacks two images: the seam stays out of view); the page has the whole figure */
 }
 :root[data-theme="dark"] .preview-media { filter: brightness(0.92); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .preview-media { filter: brightness(0.92); } }
@@ -285,6 +293,9 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .tabrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 6px; }
 .tabs { display: flex; gap: 14px; }
 .key-icon { display: inline-block; vertical-align: -1px; }
+@media (max-width: 1219px) {   /* the split column is too narrow for three tabs + "expand": icon only (the word stays for screen readers) */
+  .split-toggle .key-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .key-sm { display: inline-block; height: 22px; margin: -2px 0; padding: 0 7px; font-size: 11px; line-height: 20px; white-space: nowrap; }   /* the nav key, smaller; the negative margin keeps the tab row's height */
 .tab { font: 11px/1.6 var(--mono); color: var(--ink-3); padding: 0 1px 1px; border-bottom: 1px solid transparent; white-space: nowrap; }   /* three tabs and the expand toggle share one line at the narrowest split */
 .tab:hover { color: var(--ink); }

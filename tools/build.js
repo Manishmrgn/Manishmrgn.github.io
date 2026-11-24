@@ -95,7 +95,8 @@ const pdfLink = (p, text) => `<a href="../${esc(p.pdf)}" target="_blank" rel="no
 // "with A, B · advisors: X, Y": the people, then the advisors once (the data marks each one 'advisor: …')
 function withLine(w) {
   const adv = w.filter(x => /^advisor: /.test(x)).map(x => x.replace(/^advisor: /, '')), people = w.filter(x => !/^advisor: /.test(x));
-  return [people.length ? 'with ' + people.join(', ') : '', adv.length ? (adv.length > 1 ? 'advisors: ' : 'advisor: ') + adv.join(', ') : ''].filter(Boolean).join(' · ');
+  return [people.length ? 'with ' + people.join(', ') : '', adv.length ? (adv.length > 1 ? 'advisors: ' : 'advisor: ') + adv.join(', ') : '']
+    .filter(Boolean).map(esc).join('<span class="sep"> · </span>');   // the separator becomes a line break on phones
 }
 const tags = p => `<ul class="proj-tags">${p.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
 const list = a => `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
@@ -111,7 +112,7 @@ function projectPage(p, projects, i) {
       <article class="proj">
         <h1>${esc(p.title)}</h1>
         <p class="proj-meta">${meta(p)}${pdf}</p>${p.with && p.with.length ? `
-        <p class="proj-with">${esc(withLine(p.with))}</p>` : ''}
+        <p class="proj-with">${withLine(p.with)}</p>` : ''}
         ${tags(p)}
         <p class="proj-mypart"><b>my part:</b> ${esc(p.myPart)}</p>${hero ? `
         <div class="proj-hero">${figure(hero, false)}</div>` : ''}
