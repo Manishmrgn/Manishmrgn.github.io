@@ -34,6 +34,7 @@
   var TILE_MIN = 26;               // smallest tile when the split column is narrow
   var SPLIT_MQ = '(min-width: 1100px)';   // keep in step with css/style.css and js/split.js
   var VIEW_GAP = 20, MINI_W = 110;         // .dog-view column gap and .mini width in css/style.css
+  var FILL_SLACK = 12;              // demos/dog-lab.html (data-fill): px kept free above the footer when the tile grows to fill the column
   var WALL_H = 16;                 // wall cube height, px
   var HOP = 5;                     // hop height, px
   var TINT_MAX = 0.3;              // strongest value tint on a tile
@@ -55,7 +56,7 @@
 
   // art: drawn for a 128px-wide tile. ax/ay = the pixel that goes on the cell diamond's top vertex,
   // or on the diamond's centre for items. flat = replaces the ground tile instead of standing on it.
-  var ART_DIR = 'assets/';
+  var ART_DIR = document.currentScript ? new URL('../assets/', document.currentScript.src).href : 'assets/';   // next to js/, wherever the page lives (demos/dog-lab.html is a folder down)
   var ART_TILE = 128;
   var ART = {
     ground: { src: 'tiles/ground.png', ax: 64, ay: 0 },
@@ -183,13 +184,26 @@
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cx.imageSmoothingQuality = 'high';             // sprites are scaled down from 128px tiles
   }
+  /** The largest tile whose grid still ends FILL_SLACK above the footer, with everything that sits under the canvas measured as it is now. */
+  function fillHeight() {
+    var foot = document.querySelector('.foot'), c = canvas.getBoundingClientRect();
+    if (!c.height || !foot) return Infinity;                     // not laid out yet (before .js-ready): measured again once it is
+    var below = root.querySelector('.dog-live').getBoundingClientRect().bottom - c.bottom;
+    var h = foot.getBoundingClientRect().top - c.top - below - FILL_SLACK;
+    return Math.floor((h - 6) / ((34 + SLAB) / 44 + N / 2));   // H = OY + N·T/2 + SLAB·K + 6, with OY = 34·K and K = T/44
+  }
   function resize() {
     // shortcut: two fixed tile sizes; switch to fitting the container if the layout ever gets fluid
     T = window.innerWidth < 400 ? TILE_SMALL
       : (window.innerWidth >= 1240 && window.innerHeight >= 700) ? TILE_LARGE : TILE;
     // two-column desktop: the column is resizable (js/split.js), so the tile shrinks until grid + brain still sit side by side
     var avail = root.clientWidth;                  // 0 while the tab is hidden
-    if (avail && window.matchMedia(SPLIT_MQ).matches) T = Math.max(TILE_MIN, Math.min(T, Math.floor((avail - 12 - VIEW_GAP - MINI_W - 2) / N)));
+    if (avail && window.matchMedia(SPLIT_MQ).matches) {
+      var byWidth = Math.floor((avail - 12 - VIEW_GAP - MINI_W - 2) / N);
+      // the demo's own page (data-fill): no split, so grow to the column's width and, while the page is one screen, the height left above the footer
+      if (root.hasAttribute('data-fill') && getComputedStyle(document.body).overflowY === 'hidden') T = Math.min(ART_TILE, byWidth, fillHeight());
+      T = Math.max(TILE_MIN, Math.min(T, byWidth));
+    }
     K = T / 44;                                    // heights below are in px at a 44px tile
     W = N * T + 12;
     OX = W / 2; OY = Math.round(34 * K);
@@ -906,6 +920,7 @@
   readColors();
   if (document.fonts && document.fonts.load) document.fonts.load(BUBBLE_PX + 'px Silkscreen').then(function () { dirty = true; }, function () {});
   resize();
+  if (root.hasAttribute('data-fill') && document.fonts && document.fonts.ready) document.fonts.ready.then(onResize);   // late fonts move what sits around the canvas
   showStats();
   loadArt(function () {
     ready = true;
@@ -913,5 +928,6 @@
     redraw();
     wake();
     root.classList.add('js-ready');                          // init succeeded: hide the fallback, show the widget
+    if (root.hasAttribute('data-fill')) onResize();          // only now can the room around the canvas be measured
   });
 })();

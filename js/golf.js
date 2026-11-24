@@ -7,6 +7,7 @@
 
   // ═══════════════════════════ CONFIG — edit here ═══════════════════════════
   var TILE_MAX = 40, TILE_MIN = 14;   // iso px per course cell (a cell is TILE wide, TILE/2 tall on screen); the largest that fits is used
+  var FILL_TILE_MAX = 72;            // … on the demo's own page (data-fill), where the course grows to fill its column
   var PAD = 4;                        // canvas padding, px
   var TOP_TILES = 2, BOTTOM_TILES = 0.9;   // room above the back corner (tall columns, the flag) and below the front corner (props, minimap), in tiles
   var LEVEL_Z = 0.28;                 // height of one column level, in cells
@@ -117,7 +118,7 @@
       var c = canvas.getBoundingClientRect(), below = (wide ? view : live).getBoundingClientRect().bottom - c.bottom;
       t = Math.min(t, (foot.getBoundingClientRect().top - c.top - below - FIT_SLACK - 2 * PAD) / rows);
     }
-    T = Math.max(TILE_MIN, Math.min(TILE_MAX, Math.floor(t)));
+    T = Math.max(TILE_MIN, Math.min(root.hasAttribute('data-fill') ? FILL_TILE_MAX : TILE_MAX, Math.floor(t)));
     W = N * T + 2 * PAD; H = Math.round(rows * T) + 2 * PAD;
     OX = W / 2; OY = PAD + TOP_TILES * T;
     MS = Math.round(MAP_TILES * T); MX = W - PAD - MS; MY = H - PAD - MS;

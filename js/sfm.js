@@ -9,6 +9,7 @@
   var DEG = Math.PI / 180;
   var PANE_MAX = 480, PANE_MIN = 220;   // each of the two panels is as wide as the column allows, between these (px); narrower than 2 × min they stack
   var PANE_GAP = 14;
+  var FILL_PANE_MAX = 640, FILL_SLACK = 12;   // demos/sfm.html (data-fill): the panes may grow to this, while the page stays one screen with this many px free above the footer
   var SPLIT_MQ = '(min-width: 1100px)';   // keep in step with css/style.css and js/split.js
   var TILE_AT_MAX = 29;            // iso px per voxel at PANE_MAX (a voxel is TILE wide, TILE/2 tall on screen); everything scales with the pane
   var SCENE_H_AT_MAX = 372;
@@ -120,11 +121,24 @@
     c.style.width = w + 'px'; c.style.height = h + 'px';
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+  /** The widest pane whose scene still ends FILL_SLACK above the footer. What sits under the canvases is measured, with the camera strip
+   *  counted at its tallest (full-size thumbnails), since cameras come and go without a re-fit. */
+  function fillWidth() {
+    var foot = document.querySelector('.foot'), c = canvas.getBoundingClientRect();
+    if (!c.height || !foot) return Infinity;                 // not laid out yet (before .js-ready): measured again on showcase:show
+    var below = root.querySelector('.dog-live').getBoundingClientRect().bottom - c.bottom - strip.offsetHeight + Math.round(THUMB_MAX_W * IH / IW);
+    return Math.floor((foot.getBoundingClientRect().top - c.top - below - FILL_SLACK) / SCENE_H_AT_MAX * PANE_MAX);
+  }
   function fit() {
     var avail = root.clientWidth || 2 * PANE_MAX + PANE_GAP;   // 0 while the tab is hidden
     var side = avail >= 2 * PANE_MIN + PANE_GAP || (avail > 0 && window.matchMedia(SPLIT_MQ).matches);   // two-column desktop: never stack, just shrink (the column is resizable, js/split.js)
     var w = side ? Math.floor((avail - PANE_GAP - 2) / 2) : avail, k;   // -2: clientWidth rounds, a sub-pixel overshoot would wrap the panes
-    SCENE_W = Math.max(128, Math.min(PANE_MAX, w));
+    var cap = PANE_MAX;
+    if (root.hasAttribute('data-fill') && side) {              // the demo's own page: no split, so grow to the column and the height left above the footer
+      cap = FILL_PANE_MAX;
+      if (getComputedStyle(document.body).overflowY === 'hidden') cap = Math.min(cap, fillWidth());
+    }
+    SCENE_W = Math.max(128, Math.min(cap, w));
     k = SCENE_W / PANE_MAX;
     SCENE_H = Math.round(SCENE_H_AT_MAX * k); TILE = TILE_AT_MAX * k; OX = SCENE_W / 2; OY = ORIGIN_Y_AT_MAX * k;
     AVAIL = avail; stripKey = '';
@@ -809,6 +823,7 @@
   reduced.addEventListener('change', updateSpin);
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { onScreen = es[es.length - 1].isIntersecting; updateSpin(); }).observe(root);
   window.addEventListener('resize', function () { if (shown) { fit(); schedule(); } });   // devicePixelRatio may have changed (zoom)
+  if (root.hasAttribute('data-fill') && document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (shown) { fit(); schedule(); } });   // late fonts move what sits around the canvases
   function recolor() { readColors(); if (shown) compute(); root.setAttribute('data-theme-seen', document.documentElement.dataset.theme || 'auto'); }
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
   window.addEventListener('themechange', recolor);
