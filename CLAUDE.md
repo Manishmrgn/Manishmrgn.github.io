@@ -43,11 +43,19 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
 
 - Home lists all 6 projects from `js/projects.js` (NeRF + SfM folded into raster: same project); each row opens `projects/<slug>.html`.
 - `node tools/build.js` writes `projects/<slug>.html`, `projects/index.html` and `sitemap.xml` from `js/projects.js`;
-  `node tools/build.js --check` fails if they are stale. Generated files are committed. `demos.html` is hand-written.
+  `node tools/build.js --check` fails if they are stale. Generated files are committed. `demos.html` and `demos/*.html` are hand-written.
 - Add a project: add an entry to `js/projects.js` (slug, title, year, role, myPart, oneLiner, tags, overview, figures, optional
   `with`, `pdf` + `pdfLabel`, `media`; its place in the list is its place on the site), put figures in `assets/projects/<slug>/`, run `node tools/build.js` (it also deletes pages of removed projects), run the tests.
-- Add a showcase: add it to both `index.html` and `demos.html` (see README).
+- Add a showcase: its section on `index.html`, its own `demos/<name>.html` page, and a card on `demos.html` (see README, "Adding a showcase").
 - Tests: `node tests/{brain,sfm,golf,projects}.test.js` and `uv run --with playwright python tests/smoke.py`.
+
+## Demos chooser (2026-11-24)
+
+- `demos.html` is a chooser: three cards (gradient golf, dog lab, sfm in a box), each one link to `demos/<name>.html`; no demo scripts on it.
+  Card pictures are screenshots of the running demos in `assets/demos/*.jpg` (also each page's og:image).
+- Each demo page: back link, title, the demo (section copied from `index.html`, `data-fill`: grows to fill its column, one screen at
+  1280×800 / 1440×900) and "the idea / what you see / try this / why I built it". The dog lab's line names Dr. Tianxin Zhou (one place, `demos/dog-lab.html`).
+- The three pages are in the sitemap via `DEMOS` in `tools/build.js`.
 
 ## Still open
 

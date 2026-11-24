@@ -26,7 +26,7 @@ then open http://localhost:8000.
 | --- | --- |
 | Name, tagline, intro paragraphs | `index.html` (look for the `INTRO` comment) |
 | Projects (title, one-liner, tags, overview, figures, pdf) | `PROJECTS` in `js/projects.js`; then run `node tools/build.js` to regenerate `projects/*.html` and `sitemap.xml` |
-| Header: nav keys, resume, GitHub, LinkedIn, email | `topRight()` and `RESUME` / `EMAIL` in `tools/build.js`; `index.html` and `demos.html` carry a copy (`node tests/projects.test.js` fails if they drift) |
+| Header: nav keys, resume, GitHub, LinkedIn, email | `topRight()` and `RESUME` / `EMAIL` in `tools/build.js`; `index.html`, `demos.html` and `demos/*.html` carry a copy (`node tests/projects.test.js` fails if they drift) |
 | Footer clock time zone | `TIME_ZONE` at the top of `js/site.js` |
 | Colours (light and dark) | the `:root` tokens at the top of `css/style.css` |
 | The left/right split: default, range, expand target, storage key | the config block at the top of `js/split.js` (desktop only; `--l`/`--r` in `css/style.css`) |
@@ -123,12 +123,28 @@ The score is the number of steps; leaving the course costs 2 and puts the ball b
 The maths is in `js/golf-core.js` (no DOM, loads in Node); drawing and input are in `js/golf.js`. The props are in
 `assets/models/golf-props.js`; without them the course still plays.
 
+## Demo pages
+
+`demos.html` is a chooser: one card per demo (picture, name, two-line summary, "open →"), each card one link to the demo's
+own page, `demos/golf.html`, `demos/dog-lab.html`, `demos/sfm.html`. It loads no demo scripts. The demo pages are hand-written
+(paths relative from `demos/`): the demo's `<section>` from `index.html` (same ids, no tab bar, no split), and beside it
+"the idea", "what you see", "try this" and "why I built it". The section carries `data-fill`, so the demo grows to fill its
+column while the page stays one screen (it measures what sits under its canvas and the room left above the footer); on home,
+without `data-fill`, nothing changes. `js/site.js` sends the page's one showcase `showcase:show` on load. The card pictures
+in `assets/demos/` are screenshots of the running demos (≤ 120 KB each); each is also its page's `og:image`.
+
 ## Adding a showcase
 
-1. In `index.html` and again in `demos.html` (same markup, same ids, plus a `.demo-blurb` line), add a `<section class="dog" id="my-demo" role="tabpanel">` inside `.showcases`, after the others.
-2. Add its script (classic `<script defer>`) before `js/site.js`, in both pages.
-3. Add `{ id: 'my-demo', label: 'my demo' }` to `SHOWCASES` at the top of `js/site.js`. `#my-demo` then links to it.
+1. In `index.html`, add a `<section class="dog" id="my-demo" role="tabpanel">` inside `.showcases`, after the others, and its
+   script (classic `<script defer>`) before `js/site.js`. Add `{ id: 'my-demo', label: 'my demo' }` to `SHOWCASES` at the top
+   of `js/site.js`. `#my-demo` then links to it.
+2. Give it its own page, `demos/my-demo.html`: copy one of the others, swap in your section (without `role="tabpanel"`,
+   with `data-fill`), its scripts (`../`), title, description, canonical, `og:image` and the four text sections. Add
+   `'my-demo'` to `DEMOS` in `tools/build.js` (the sitemap) and run `node tools/build.js`.
+3. Add a card for it on `demos.html` (the order of the cards is the order of `DEMOS`), with a screenshot of it running in
+   `assets/demos/my-demo.jpg`.
 4. Pause your loop on the section's `showcase:hide` event and resume on `showcase:show` (see the end of `js/dog.js`). Keep it within one screen, no scroll.
+   On its own page, size it from the room it has where `data-fill` is set (see `fillHeight()` in `js/dog.js`).
 
 ## Tests
 
@@ -165,7 +181,9 @@ Needs Chrome (it drives your installed one) and `uv`, which fetches Playwright i
 errors, overflow, that the sprites load, the procedural fallback, placing pieces, petting and the
 credits popover; then the sfm tab: switching pauses the dog, dragging a camera changes the 3D
 points, refine, film it, densify and the context messages; then the golf tab: a swing on hole 1, the
-optimizer chips, a round by keyboard, and one screen at both splits in light and dark. Its settings
+optimizer chips, a round by keyboard, and one screen at both splits in light and dark. Then `demos.html` (three cards in order,
+pictures load, no demo scripts) and each `demos/<name>.html` (back link, the four text sections, one screen at 1280×800 and
+1440×900 in light and dark with the demo bigger than on home, no overflow at 390px, paused while the page is hidden). Its settings
 are constants at the top of the file.
 
 ## Art and credits
