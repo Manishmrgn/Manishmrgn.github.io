@@ -599,8 +599,8 @@ def project_checks(browser):
     check("phone: swiping the emblem left goes to the next project, right to the previous", sw == ["2 of 6", "3 of 6", "2 of 6"], str(sw))
     page.close(); ctx.close()
     page = open_page(browser, MOBILE_VIEWPORT, path=f"projects/{PROJECT_SLUGS[0]}.html")
-    pe = page.evaluate("(() => { const e = document.querySelector('.proj-emblem'), h = document.querySelector('.proj h1'); return [getComputedStyle(e).display !== 'none', e.getBoundingClientRect().bottom <= h.getBoundingClientRect().top]; })()")
-    check("phone project page: the emblem shows, above the title", pe == [True, True], str(pe))
+    pe = page.evaluate("getComputedStyle(document.querySelector('.proj-emblem')).display")
+    check("phone project page: no emblem, it starts with the title", pe == "none", str(pe))
     page.close()
 
     page = open_page(browser, DESKTOP_VIEWPORT, path="projects/index.html")

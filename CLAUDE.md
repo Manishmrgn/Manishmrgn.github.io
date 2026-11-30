@@ -79,7 +79,7 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
   Narrow desktop column (expanded demo): the plain list. Phone (<600px): home is ONE screen, no scrolling (his ask): picture/name/role/
   availability, keys, one row of links (the email shows as "email"), only the first intro line (the header already says the rest), then the projects; no demos
   (the "demos" key still opens their pages); the emblem takes the height left (≥120px) on top, its label and prev / next, no list (his ask); swipe the emblem left/right to
-  change project (site.js). Project pages on phones show the emblem above the title.
+  change project (site.js). Project pages on phones have no emblem (his ask); desktop keeps it in the header.
 
 - Home preview: the project's voxel emblem over a strip of water (js/emblem.js) instead of a figure crop. Each emblem pictures the real
   project in colour (his ask: "use internet references"): raster = drone + camera ray + a real ArUco 4x4 id-0 marker + sparse point-cloud
