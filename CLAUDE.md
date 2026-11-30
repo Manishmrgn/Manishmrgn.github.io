@@ -80,6 +80,10 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
   availability, keys, one row of links (the email shows as "email"), only the first intro line (the header already says the rest), then the projects; no demos
   (the "demos" key still opens their pages); the emblem takes the height left (≥120px) on top, its label and prev / next, no list (his ask); swipe the emblem left/right to
   change project (site.js). Project pages on phones have no emblem (his ask); desktop keeps it in the header.
+- Phones, every page (recruiter-friendly pass): one header like home's (brand() in tools/build.js adds the picture, role and
+  availability to sub pages, shown only on phones; the build rewrites the copies in demos/*.html): availability in green, resume
+  as a filled button, github · linkedin · "email". Home: title and one-liner above the emblem, a dot per project under it,
+  "swipe ← →" and "view project →". Project pages: "← all projects · n of N", then results and my part before the pictures.
 
 - Home preview: the project's voxel emblem over a strip of water (js/emblem.js) instead of a figure crop. Each emblem pictures the real
   project in colour (his ask: "use internet references"): raster = drone + camera ray + a real ArUco 4x4 id-0 marker + sparse point-cloud

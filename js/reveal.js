@@ -15,10 +15,13 @@
     sr.className = 'sr-only'; sr.textContent = text; vis.setAttribute('aria-hidden', 'true');
     while ((m = NUMBER.exec(text))) {
       vis.appendChild(document.createTextNode(text.slice(at, m.index)));
+      var num = document.createElement('span');   // one number never breaks across lines
+      num.style.whiteSpace = 'nowrap';
       m[0].split('').forEach(function (ch) {
-        if (!/\d/.test(ch)) { vis.appendChild(document.createTextNode(ch)); return; }
-        var r = window.Reels.make(); vis.appendChild(r.el); strips.push({ strip: r.strip, d: +ch });
+        if (!/\d/.test(ch)) { num.appendChild(document.createTextNode(ch)); return; }
+        var r = window.Reels.make(); num.appendChild(r.el); strips.push({ strip: r.strip, d: +ch });
       });
+      vis.appendChild(num);
       at = m.index + m[0].length;
     }
     vis.appendChild(document.createTextNode(text.slice(at)));

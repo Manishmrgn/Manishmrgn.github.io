@@ -124,6 +124,9 @@ b { font-weight: inherit; }
 @media (min-width: 1400px) { .avail span, .avail .sep { display: inline; } }
 .brand { font-size: 18px; line-height: 32px; text-decoration: none; }   /* slim header: the name, on the keys' line */
 .brand:hover { text-decoration: underline; }
+.brand-me, .brand-role, .brand-avail { display: none; }
+.proj-pos { color: var(--ink-3); }   /* "· 2 of 8" after the back link */   /* phones only: there every page's header matches home's */
+.preview-dots, .preview-hint { display: none; }
 .top-r { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .keys { display: flex; gap: 6px; position: relative; }
 .key {
@@ -657,42 +660,62 @@ html.no-fit .stage { padding-bottom: 14px; }
   .work .project-list { display: none; }   /* no list on a phone: swipe (or prev / next) through the projects; "all 8 →" has the full list */
 }
 
-/* ───────── phone home: one screen, the important parts only (Manish: "it should be one page") ─────────
-   who you are (picture, name, role, availability), the keys, one row of links, the first two intro lines, and the projects:
-   the emblem takes whatever height is left (swipe it), then the title, two lines about it and ← n of 6 → · view project.
-   The page scrolls only if a very short screen can't hold even that. */
+/* ───────── phones: one header on every page, home on one screen (Manish: "it should be one page", "recruiter friendly") ─────────
+   Every page's header on a phone: picture, name, role, availability (in green: the first thing a recruiter checks), resume as a filled
+   button, then github · linkedin · email, then the keys. Home: the first intro line, then the projects: the title on top, the emblem
+   (swipe it; a dot per project under it), "swipe ← →" and "view project →". The page scrolls only if a very short screen can't hold it. */
 @media (max-width: 599px) {
+  .masthead { gap: 10px; }
+  .mast-id, .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; line-height: 1.2; }
+  .me, .brand-me { display: block; flex: none; width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+  .masthead h1, .brand-name { font-size: 23px; line-height: 1.1; }
+  .brand-text { display: flex; flex-direction: column; min-width: 0; }
+  .role, .brand-role { display: block; margin-top: 2px; font: 12px/1.5 var(--mono); color: var(--ink-2); }
+  .avail, .brand-avail { display: block; font: 11px/1.45 var(--mono); color: var(--ink-3); }
+  .brand-avail > span { display: block; }
+  .avail span:last-child, .brand-avail > span:last-child { color: var(--accent-text); }
+  .top-r { gap: 8px; flex-direction: column-reverse; }   /* links (resume first) above the keys */
+  .top-links { gap: 6px; column-gap: 6px; }
+  .top-links a { min-height: 44px; padding: 0 11px; border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 1px 0 var(--line); font-size: 13px; color: var(--ink-2); text-decoration: none; }
+  .top-links .resume { background: var(--ink); color: var(--paper); border-color: var(--ink); text-decoration: none; }
+  .top-links #link-email { flex-basis: auto; margin-top: 0; font-size: 0; }      /* "email": the address itself is too long for the row */
+  .top-links #link-email::after { content: "email"; font-size: 13px; }
+
   html:has(> body.home), body.home { height: 100%; }
   body.home { overflow-x: hidden; overflow-y: auto; }
   body.home .page { height: 100svh; min-height: 0; padding: 16px var(--pad-x) 8px; }
-  body.home .masthead { gap: 10px; }
-  body.home .mast-id { gap: 12px; }
-  body.home .me { width: 56px; height: 56px; }
-  body.home .masthead h1 { font-size: 23px; line-height: 1.1; }
-  body.home .role { margin-top: 2px; font-size: 12px; }
-  body.home .avail { font-size: 11px; line-height: 1.45; }
-  body.home .top-r { gap: 0; }
-  body.home .top-links #link-email { flex-basis: auto; margin-top: 0; font-size: 0; }      /* "email": the address itself is too long for the row */
-  body.home .top-links #link-email::after { content: "email"; font-size: 13px; }
   body.home .stage { grid-template-areas: "intro" "work"; grid-template-rows: auto minmax(0, 1fr); row-gap: 12px; padding: 10px 0 0; }
   body.home .intro { font-size: 15px; line-height: 1.45; }
-  body.home .intro p + p { margin-top: 0.4em; }
   body.home .intro p + p { display: none; }   /* just "Hi, I'm Manish. I teach computers to see in 3D.": the header already says the rest */
   body.home .work { display: flex; flex-direction: column; min-height: 0; }
-  body.home .work h2 { margin-bottom: 0; }
+  body.home .work h2 { margin-bottom: 2px; }
   body.home .work .work-body { flex: 1; min-height: 0; }
-  body.home .work .preview { flex: 1; min-height: 0; margin-bottom: 4px; }
-  body.home .work .preview .emblem { flex: 1; height: auto; min-height: 120px; }
-  body.home .work .preview-label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
-  body.home .work .preview-title, body.home .work .preview-desc { grid-column: 1 / -1; }
-  body.home .work .preview-title { font-size: 17px; margin-top: 0; }
-  body.home .work .preview-desc { font-size: 14px; line-height: 1.4; -webkit-line-clamp: 2; margin-top: 2px; }
-  body.home .work .preview-tags { display: none; }
-  body.home .work .preview-step { grid-column: 1; grid-row: 3; margin-top: 4px; justify-content: flex-start; gap: 6px; }
-  body.home .work .preview-go { grid-column: 2; grid-row: 3; margin-top: 4px; }
-  body.home .work .preview-step button { font-size: 0; width: 44px; padding: 0; }           /* arrows only: ← 1 of 6 → */
-  body.home .work .preview-step #preview-prev::before { content: "←"; font-size: 16px; }
-  body.home .work .preview-step #preview-next::before { content: "→"; font-size: 16px; }
+  body.home .work .preview { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(110px, 1fr) auto auto;
+    grid-template-areas: "t t" "d d" "e e" "dots dots" "hint go"; column-gap: 10px; margin: 0; }
+  body.home .work .preview-label { display: contents; }
+  body.home .work .preview-title { grid-area: t; font-size: 17px; line-height: 1.25; margin: 0; min-height: 0; }
+  body.home .work .preview-desc { grid-area: d; font-size: 14px; line-height: 1.4; -webkit-line-clamp: 2; margin-top: 2px; min-height: 0; }
+  body.home .work .preview .emblem { grid-area: e; order: 0; width: 100%; height: 100%; min-height: 110px; }
+  body.home .work .preview-tags, body.home .work .preview-step { display: none; }
+  body.home .work .preview-dots { grid-area: dots; display: flex; justify-content: center; gap: 2px; }
+  body.home .work .dot { width: 22px; height: 22px; display: grid; place-items: center; }   /* the tap area round each dot */
+  body.home .work .dot::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: var(--ink-4); transition: width .25s, background .25s; }
+  body.home .work .dot[aria-current="true"]::before { width: 16px; background: var(--ink); }
+  body.home .work .preview-hint { grid-area: hint; display: block; align-self: center; font: 12px/1.6 var(--mono); color: var(--ink-3); }
+  body.home .work .preview-go { grid-area: go; display: inline-flex; align-items: center; min-height: 40px; margin: 0; font: 13px/1.6 var(--mono); color: var(--accent-text); }
+  body.home .work .project-list { display: none; }   /* no list on a phone: swipe (or the dots); "all 8 →" has the full list */
   body.home .foot { padding-top: 6px; font-size: 11px; }
   body.home .gizmo { display: none; }
+
+  /* a project page on a phone: where you are, the title, then what it achieved and your part before the pictures and the long text */
+  .proj { display: flex; flex-direction: column; }
+  .proj-grid { display: contents; }
+  .proj-top { order: 1; }
+  .proj-results { order: 2; margin-top: 18px; }
+  .proj-mypart { order: 3; margin-top: 16px; font-size: 16px; }
+  .proj-hero { order: 4; }
+  .proj-grid > section:not(.proj-results) { order: 5; margin-top: 22px; }
+  .proj-figs { order: 6; }
+  .proj-pdf { order: 7; }
+  .proj-link { order: 8; }
 }

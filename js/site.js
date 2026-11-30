@@ -164,11 +164,20 @@
     var r = e.currentTarget.getBoundingClientRect();
     if ($('preview-go') && emblem.hit(e.clientX - r.left, e.clientY - r.top)) location.href = $('preview-go').href;
   });
+  // phones: a dot per project under the emblem (the current one long), so it is plain there is more to swipe to; each is a button
+  var dots = !$('preview-dots') ? [] : links.map(function (a, k) {
+    var d = document.createElement('button');
+    d.type = 'button'; d.className = 'dot'; d.setAttribute('aria-label', 'project ' + (k + 1) + ': ' + PROJECTS[k].title);
+    d.addEventListener('click', function () { show(k); });
+    $('preview-dots').appendChild(d);
+    return d;
+  });
   var cur = 0;
   function show(i, instant) {
     var p = PROJECTS[i];
     cur = i;
     if ($('preview-pos')) $('preview-pos').textContent = (i + 1) + ' of ' + links.length;
+    if (dots.length) dots.forEach(function (d, k) { d.setAttribute('aria-current', String(k === i)); });
     links.forEach(function (a, k) { a.classList.toggle('is-active', k === i); });
     preview.querySelector('.preview-title').textContent = p.title;
     preview.querySelector('.preview-desc').textContent = p.oneLiner;

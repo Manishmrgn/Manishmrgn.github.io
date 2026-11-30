@@ -587,9 +587,9 @@ def project_checks(browser):
     page = open_page(browser, MOBILE_VIEWPORT)
     ph = page.evaluate("""(() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = s => getComputedStyle(document.querySelector(s)).display !== 'none';
       return { demos: v('.showcases'), introAboveWork: r('.intro').bottom <= r('.work').top, list: v('#project-list'),
-               emblemOk: r('#emblem').height >= 120, oneScreen: document.documentElement.scrollHeight <= innerHeight, intro2: v('.intro p:nth-child(2)'), point: v('.point'), preview: v('.preview'), step: v('.preview-step'), crop: v('.crop') }; })()""")
+               emblemOk: r('#emblem').height >= 120, oneScreen: document.documentElement.scrollHeight <= innerHeight, intro2: v('.intro p:nth-child(2)'), point: v('.point'), preview: v('.preview'), dots: document.querySelectorAll('#preview-dots .dot').length, hint: v('.preview-hint'), titleAboveEmblem: r('.preview-title').bottom <= r('#emblem').top, crop: v('.crop') }; })()""")
     check("home at 390px: one screen, no scrolling: who, keys, links, the first intro line, then the projects (emblem, label, swipe; no list); no demos, no crop marks",
-          ph == {"demos": False, "introAboveWork": True, "list": False, "emblemOk": True, "oneScreen": True, "intro2": False, "point": False, "preview": True, "step": True, "crop": False}, str(ph))
+          ph == {"demos": False, "introAboveWork": True, "list": False, "emblemOk": True, "oneScreen": True, "intro2": False, "point": False, "preview": True, "dots": 6, "hint": True, "titleAboveEmblem": True, "crop": False}, str(ph))
     page.close()
     ctx = browser.new_context(viewport={"width": MOBILE_VIEWPORT[0], "height": MOBILE_VIEWPORT[1]}, has_touch=True)
     page = ctx.new_page()
@@ -599,6 +599,9 @@ def project_checks(browser):
     check("phone: swiping the emblem left goes to the next project, right to the previous", sw == ["2 of 6", "3 of 6", "2 of 6"], str(sw))
     page.close(); ctx.close()
     page = open_page(browser, MOBILE_VIEWPORT, path=f"projects/{PROJECT_SLUGS[0]}.html")
+    ph2 = page.evaluate("(() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = s => getComputedStyle(document.querySelector(s)).display !== 'none'; return { pic: v('.brand-me'), avail: v('.brand-avail'), email: getComputedStyle(document.querySelector('#link-email'), '::after').content, resultsFirst: r('.proj-results').top < r('.proj-mypart').top && r('.proj-mypart').top < r('.proj-grid > section').top, pos: document.querySelector('.proj-pos').textContent }; })()")
+    check("phone project page: the same header as home (picture, availability, \"email\"), results then my part before the rest, \"n of N\"",
+          ph2 == {"pic": True, "avail": True, "email": '"email"', "resultsFirst": True, "pos": f" · 1 of {len(PROJECT_SLUGS)}"}, str(ph2))
     pe = page.evaluate("getComputedStyle(document.querySelector('.proj-emblem')).display")
     check("phone project page: no emblem, it starts with the title", pe == "none", str(pe))
     page.close()

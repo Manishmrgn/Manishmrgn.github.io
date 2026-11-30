@@ -179,11 +179,11 @@ test('back link: labelled for a same-site referrer, plain link otherwise', () =>
   ].forEach(([ref, here, want]) => assert.strictEqual(backLabel(ref, here), want, ref));
 });
 
-test('every project page has one back link, a plain link to the projects index, and loads js/back.js', () => {
-  PROJECTS.forEach(p => {
+test('every project page has one back link, a plain link to the projects index (with "n of N" after it), and loads js/back.js', () => {
+  PROJECTS.forEach((p, i) => {
     const h = pages['projects/' + p.slug + '.html'];
     assert.strictEqual((h.match(/class="back"/g) || []).length, 1, p.slug);
-    assert.ok(h.includes('<p class="back"><a href="index.html">← all projects</a></p>'), p.slug);
+    assert.ok(h.includes('<p class="back"><a href="index.html">← all projects</a><span class="proj-pos"> · ' + (i + 1) + ' of ' + PROJECTS.length + '</span></p>'), p.slug);
     assert.ok(h.includes('<script defer src="../js/back.js"></script>'), p.slug);
   });
 });

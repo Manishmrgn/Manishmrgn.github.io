@@ -43,6 +43,15 @@ function topRight(b, cur) {
       </div>`;
 }
 
+// the left half of every sub page's header: the name (desktop); on a phone the picture, role and availability too, so every page's
+// header matches home's. demos/*.html carry a copy; the build rewrites it there.
+function withBrand(html, page) {   // a hand-written page's brand copy, rewritten to brand() so it never drifts
+  return html.replace(/<a class="brand" href="[^"]*">[\s\S]*?<\/a>(?=\s*<div class="top-r">)/, brand(page.startsWith('demos/') ? '../' : ''));
+}
+function brand(b) {
+  return `<a class="brand" href="${b}index.html"><img class="brand-me" src="${b}assets/me.jpg" width="512" height="512" alt="" decoding="async"><span class="brand-text"><span class="brand-name">Manishwaran Murugan</span><span class="brand-role">ml · computer vision · 3d</span><span class="brand-avail"><span>santa clara · ms cs '27</span><span>open to summer 2027 internships, full-time from jun 2027</span></span></span></a>`;
+}
+
 // b = path prefix back to the site root ('../' for projects/, '' for root pages); cur = 'projects' | 'demos'
 function layout({ title, desc, url, image, body, b = '../', cur, scripts = [] }) {
   const t = esc(title), d = esc(desc);
@@ -77,7 +86,7 @@ function layout({ title, desc, url, image, body, b = '../', cur, scripts = [] })
 <body class="sub">
   <div class="page">
     <header class="masthead slim">
-      <a class="brand" href="${b}index.html">Manishwaran Murugan</a>
+      ${brand(b)}
       ${topRight(b, cur)}
     </header>
     <main>
@@ -113,7 +122,7 @@ function projectPage(p, projects, i) {
   const n = projects.length, prev = projects[(i + n - 1) % n], next = projects[(i + 1) % n];
   const [hero, ...rest] = p.figures;
   const pdf = (p.pdf ? ` · ${pdfLink(p, esc(p.pdfLabel) + ' (pdf)<span aria-hidden="true">&nbsp;↗</span>')}` : '') + (p.link ? ` · ${outLink(p)}` : '');
-  const body = `      <p class="back"><a href="index.html">← all projects</a></p>
+  const body = `      <p class="back"><a href="index.html">← all projects</a><span class="proj-pos"> · ${i + 1} of ${n}</span></p>
       <article class="proj">
         <div class="proj-top">
           <div>
@@ -188,7 +197,7 @@ function main() {
   }));
   const out = render(), check = process.argv.includes('--check'), stale = [];
   Object.keys(out).filter(k => k.endsWith('.html')).forEach(k => { out[k] = stamp(out[k], k); });
-  HAND_PAGES.forEach(k => { out[k] = stamp(fs.readFileSync(path.join(root, k), 'utf8'), k); });   // hand-written: only the stamps change
+  HAND_PAGES.forEach(k => { out[k] = stamp(withBrand(fs.readFileSync(path.join(root, k), 'utf8'), k), k); });   // hand-written: only the stamps change
   Object.keys(out).forEach(k => {
     const f = path.join(root, k);
     if (check) { if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== out[k]) stale.push(k); }
@@ -202,4 +211,4 @@ function main() {
 }
 
 if (require.main === module) main();
-else module.exports = { render, layout, topRight, stamp, DEMOS };
+else module.exports = { render, layout, topRight, brand, stamp, DEMOS };
