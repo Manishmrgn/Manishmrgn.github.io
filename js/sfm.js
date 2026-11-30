@@ -142,6 +142,7 @@
     k = SCENE_W / PANE_MAX;
     SCENE_H = Math.round(SCENE_H_AT_MAX * k); TILE = TILE_AT_MAX * k; OX = SCENE_W / 2; OY = ORIGIN_Y_AT_MAX * k;
     AVAIL = avail; stripKey = '';
+    root.dataset.usedWidth = side ? 2 * SCENE_W + PANE_GAP + 2 : SCENE_W;   // js/site.js: the demo's own page puts its text right beside this
     fitCanvas(canvas, ctx, SCENE_W, SCENE_H); fitCanvas(rcanvas, rctx, SCENE_W, SCENE_H);   // the strip is sized by layoutStrip(), as the cameras come and go
   }
 
@@ -823,6 +824,7 @@
   reduced.addEventListener('change', updateSpin);
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { onScreen = es[es.length - 1].isIntersecting; updateSpin(); }).observe(root);
   window.addEventListener('resize', function () { if (shown) { fit(); schedule(); } });   // devicePixelRatio may have changed (zoom)
+  root.addEventListener('showcase:fit', function () { if (shown) { fit(); schedule(); } });   // js/site.js: size yourself now, before it measures
   if (root.hasAttribute('data-fill') && document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (shown) { fit(); schedule(); } });   // late fonts move what sits around the canvases
   function recolor() { readColors(); if (shown) compute(); root.setAttribute('data-theme-seen', document.documentElement.dataset.theme || 'auto'); }
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);

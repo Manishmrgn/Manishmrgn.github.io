@@ -25,7 +25,7 @@ then open http://localhost:8000.
 | What | Where |
 | --- | --- |
 | Name, tagline, intro paragraphs | `index.html` (look for the `INTRO` comment) |
-| Projects (title, one-liner, tags, overview, figures, pdf) | `PROJECTS` in `js/projects.js`; then run `node tools/build.js` to regenerate `projects/*.html` and `sitemap.xml` |
+| Projects (title, one-liner, tags, overview, figures, pdf, outside `link` + optional `qr` code) | `PROJECTS` in `js/projects.js` (home shows the first 6, `HOME_PROJECTS` in `js/site.js`); then run `node tools/build.js` to regenerate `projects/*.html` and `sitemap.xml` |
 | Header: nav keys, resume, GitHub, LinkedIn, email | `topRight()` and `RESUME` / `EMAIL` in `tools/build.js`; `index.html`, `demos.html` and `demos/*.html` carry a copy (`node tests/projects.test.js` fails if they drift) |
 | Footer clock time zone | `TIME_ZONE` at the top of `js/site.js` |
 | Colours (light and dark) | the `:root` tokens at the top of `css/style.css` |

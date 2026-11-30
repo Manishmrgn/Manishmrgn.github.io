@@ -93,6 +93,8 @@ ${body}
 
 const meta = p => [p.role, p.year].map(esc).join(' · ');
 const pdfLink = (p, text) => `<a href="../${esc(p.pdf)}" target="_blank" rel="noopener">${text}</a>`;
+// optional outside link (p.link = { href, label }), with an optional QR code of it (p.qr) at the bottom for phones
+const outLink = p => `<a href="${esc(p.link.href)}" target="_blank" rel="noopener">${esc(p.link.label)}<span aria-hidden="true">&nbsp;↗</span></a>`;
 // "with A, B · advisors: X, Y": the people, then the advisors once (the data marks each one 'advisor: …')
 function withLine(w) {
   const adv = w.filter(x => /^advisor: /.test(x)).map(x => x.replace(/^advisor: /, '')), people = w.filter(x => !/^advisor: /.test(x));
@@ -108,7 +110,7 @@ const figure = (f, lazy) => `<figure><a href="../${esc(f.src)}" target="_blank" 
 function projectPage(p, projects, i) {
   const n = projects.length, prev = projects[(i + n - 1) % n], next = projects[(i + 1) % n];
   const [hero, ...rest] = p.figures;
-  const pdf = p.pdf ? ` · ${pdfLink(p, esc(p.pdfLabel) + ' (pdf)<span aria-hidden="true">&nbsp;↗</span>')}` : '';
+  const pdf = (p.pdf ? ` · ${pdfLink(p, esc(p.pdfLabel) + ' (pdf)<span aria-hidden="true">&nbsp;↗</span>')}` : '') + (p.link ? ` · ${outLink(p)}` : '');
   const body = `      <p class="back"><a href="index.html">← all projects</a></p>
       <article class="proj">
         <h1>${esc(p.title)}</h1>
@@ -125,7 +127,8 @@ function projectPage(p, projects, i) {
         <div class="proj-figs">${rest.map(f => `
           ${figure(f, true)}`).join('')}
         </div>` : ''}${p.pdf ? `
-        <p class="proj-pdf">${pdfLink(p, 'read the ' + esc(p.pdfLabel) + ' (pdf)<span aria-hidden="true">&nbsp;↗</span>')}</p>` : ''}
+        <p class="proj-pdf">${pdfLink(p, 'read the ' + esc(p.pdfLabel) + ' (pdf)<span aria-hidden="true">&nbsp;↗</span>')}</p>` : ''}${p.link ? `
+        <p class="proj-link">${p.qr ? `<img src="../${esc(p.qr)}" width="112" height="112" alt="QR code for ${esc(p.link.label)}">` : ''}<span>${outLink(p)}${p.qr ? '<br>or scan it with your phone' : ''}</span></p>` : ''}
       </article>
       <nav class="proj-pn" aria-label="more projects"><a href="${esc(prev.slug)}.html" rel="prev">← ${esc(prev.title)}</a><span aria-hidden="true"> · </span><a href="${esc(next.slug)}.html" rel="next">next: ${esc(next.title)} →</a></nav>
       <p class="proj-talk">want to talk? <a href="mailto:${EMAIL}">email</a> · <a href="../${RESUME}" target="_blank" rel="noopener">resume</a></p>`;
@@ -162,7 +165,7 @@ function render(projects = PROJECTS) {
 
 function main() {
   // fail early, naming the missing path
-  PROJECTS.forEach(p => [p.pdf].concat(p.figures.map(f => f.src)).filter(Boolean).forEach(f => {
+  PROJECTS.forEach(p => [p.pdf, p.qr].concat(p.figures.map(f => f.src)).filter(Boolean).forEach(f => {
     if (!fs.existsSync(path.join(root, f))) { console.error('missing file: ' + f + ' (' + p.slug + ')'); process.exit(1); }
   }));
   const out = render(), check = process.argv.includes('--check'), stale = [];

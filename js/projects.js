@@ -66,6 +66,49 @@
         { src: 'assets/projects/debris/pr-curves.jpg', alt: 'two precision-recall curves for yolov8m, one at 0.818 mAP@0.5 and one at 0.861 mAP@0.5, the second hugging the top right corner more closely', caption: 'yolov8m precision-recall curves, standard vs tuned hyperparameters and wiou' }
       ] },
 
+    { slug: 'ohlone-ar', title: 'Ohlone AR campus tour', year: 2026,
+      role: 'student researcher · SCU HCI Lab',
+      myPart: 'one of the team building the tour stops: testing, and integrating some of the UI elements; now bringing the tour to the Meta Quest',
+      oneLiner: 'An augmented reality walking tour of Santa Clara\'s campus, co-designed with the Muwekma Ohlone Tribe.',
+      tags: ['ar', 'ios', 'meta quest', 'hci'],
+      media: '',   // optional gif/image/mp4 poster in assets/, shown in the home hover preview
+      overview: {
+        problem: 'Santa Clara University sits on the site of a Thámien Ohlone village, but almost nothing on campus shows it. OhloneAR is a free iPhone tour, co-designed with the Muwekma Ohlone Tribe, that places AR scenes and Ohlone stories at spots around campus.',
+        built: [
+          'with the team, the tour stops in the app: I tested them and integrated some of the UI elements',
+          'in progress: the tour on the Meta Quest headset'
+        ],
+        results: [
+          'the tour is live on the App Store as OhloneAR, with three stops: Thámien Village, Names in the Sky and Pow Wow',
+          'the project\'s film, "We Are Still Here", won Best Movie at CHI 2024'
+        ]
+      },
+      link: { href: 'https://apps.apple.com/us/app/ohlonear/id6670226758', label: 'get the app' }, qr: 'assets/projects/ohlone-ar/app-store-qr.svg',
+      figures: [
+        { src: 'assets/projects/ohlone-ar/app.jpg', alt: 'a hand holding up a phone on a campus path; on the screen, a domed thatched Ohlone house stands in augmented reality where the path is, under a Thámien Village label', caption: 'the Thámien Village stop: a village house in AR on today\'s campus (photo: SCU HCI Lab)' },
+        { src: 'assets/projects/ohlone-ar/team.jpg', alt: 'nine people from the SCU HCI Lab smiling behind a table on a lawn at the Santa Clara pow wow, with white vendor tents behind them and a poster for the Ohlone AR tour with a download QR code in front', caption: 'the team with Prof. Kai Lukoff at the launch of the Pow Wow tour stop' }
+      ] },
+
+    { slug: 'jacaranda', title: 'Jacaranda: generative UI', year: 2026,
+      role: 'student researcher · SCU HCI Lab',
+      myPart: 'the user study for the team\'s next paper',
+      oneLiner: 'Letting people graft features from one website into another, with AI adapting them to fit.',
+      tags: ['generative ui', 'llm', 'hci'],
+      media: '',   // optional gif/image/mp4 poster in assets/, shown in the home hover preview
+      overview: {
+        problem: 'every website ships its own features, so people juggle tabs to stitch together what they need. Jacaranda asks which parts of a workspace people want to shape themselves and which they would hand to AI.',
+        built: [
+          'with the team, a user study of how people combine features across websites, for the next paper'
+        ],
+        results: [
+          'the study is under way'
+        ]
+      },
+      link: { href: 'https://scuhci.com/research/jacaranda/', label: 'project page' },
+      figures: [
+        { src: 'assets/projects/jacaranda/prototype.jpg', alt: 'a shopping workspace of blurred suitcase listings with a YouTube Search feature added on top: a search for best carry-on suitcase under $400 and three review videos', caption: 'a prototype: YouTube search grafted into a shopping workspace (image: SCU HCI Lab)' }
+      ] },
+
     { slug: 'agent-harness', title: 'Qwen3 agent harness', year: 2026,
       role: 'AI engineer intern · Dimaag-AI',
       myPart: 'the Qwen3 32B agent harness: network-isolated code execution, LLM-based context compaction and deduplicated tool schemas',

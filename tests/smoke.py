@@ -563,7 +563,9 @@ def project_checks(browser):
     pv = page.evaluate("(() => { const m = document.querySelector('.preview-media'); return [m.hidden, getComputedStyle(m).backgroundImage, m.getBoundingClientRect().height]; })()")
     check("home: the first project's preview shows its first figure", not pv[0] and PROJECT_SLUGS[0] in pv[1] and pv[2] >= 60, str(pv))
     hrefs = page.eval_on_selector_all("#project-list a.row", "els => els.map(a => a.getAttribute('href'))")
-    check("home: one row per project, in order, each links to projects/<slug>.html", hrefs == [f"projects/{s}.html" for s in PROJECT_SLUGS], str(hrefs))
+    check("home: the first 6 projects, in order, each links to projects/<slug>.html", hrefs == [f"projects/{s}.html" for s in PROJECT_SLUGS[:6]], str(hrefs))
+    al = page.evaluate("(() => { const a = document.getElementById('work-all'); return [a.hidden, a.textContent, a.getAttribute('href')]; })()")
+    check("home: the heading links to all projects, with the count", al == [len(PROJECT_SLUGS) <= 6, f"all {len(PROJECT_SLUGS)} →", "projects/index.html"], str(al))
     page.close()
 
     page = open_page(browser, MOBILE_VIEWPORT)

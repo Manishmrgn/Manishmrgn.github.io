@@ -4,14 +4,25 @@
 
   // ═══════════════════════════ CONTENT — edit here ═══════════════════════════
   // resume, github, linkedin and email live in the page header (topRight() in tools/build.js; index.html, demos.html and demos/*.html carry a copy)
+  var HOME_PROJECTS = 6;                                 // rows on the home list (one screen at 1280x800); the rest are on projects/index.html
   var TIME_ZONE = 'America/Los_Angeles';               // one screen when it fits; when it doesn't (e.g. 1024x768), html.no-fit lets the page scroll like a document
   // instead of pinning the footer over the last rows. Measured in the pinned layout, after every size change.
   // Home: .stage and its .showcases column. A demo's own page (demos/<name>.html): .demo-page, with the demo and its text as two columns.
   var stage = document.querySelector('.stage, .demo-page'), cols = Array.prototype.slice.call(document.querySelectorAll('.stage .showcases, .demo-cols > *')),
       foot = document.querySelector('.foot');
+  // A demo's own page: the demo sizes itself to the one-screen layout before it is measured (else a demo sized for a scrolling page keeps
+  // the page scrolling), then its column narrows to the demo's width so the text sits beside it, not across a gap.
+  var demo = document.querySelector('.demo-page section.dog'), demoCols = document.querySelector('.demo-cols');
+  function fitDemo() {
+    demoCols.style.gridTemplateColumns = '';                 // the full column back, so the demo can grow again
+    demo.dispatchEvent(new CustomEvent('showcase:fit'));
+    var w = Math.ceil(+demo.dataset.usedWidth || 0);
+    if (w && getComputedStyle(demoCols).display === 'grid') demoCols.style.gridTemplateColumns = w + 'px minmax(16em, 34em)';
+  }
   function fit() {
     var d = document.documentElement;
     d.classList.remove('no-fit');
+    if (demo && demoCols) fitDemo();
     var f = foot.getBoundingClientRect().top + 1;
     var over = cols.some(function (c) { return c.getBoundingClientRect().bottom > f; }) || (list && list.scrollHeight > list.clientHeight + 1);
     d.classList.toggle('no-fit', over);
@@ -89,7 +100,7 @@
   // projects + preview
   var list = $('project-list'), preview = $('project-preview');
   var PROJECTS = window.PROJECTS || [];   // js/projects.js
-  var links = !list ? [] : PROJECTS.map(function (p, i) {
+  var links = !list ? [] : PROJECTS.slice(0, HOME_PROJECTS).map(function (p, i) {
     var li = document.createElement('li'), a = document.createElement('a'), arrow = document.createElement('span');
     a.className = 'row';
     a.textContent = p.title;
@@ -114,6 +125,10 @@
     var src = p.media || (p.figures[0] && p.figures[0].src);   // the project's own picture unless it names one
     media.hidden = !src;
     media.style.cssText = src ? 'background-image:url("' + encodeURI(src) + '")' : '';
+  }
+  if (list && PROJECTS.length > HOME_PROJECTS) {             // the heading links to the full list, with the count
+    $('work-all').textContent = 'all ' + PROJECTS.length + ' →';
+    $('work-all').hidden = false;
   }
   if (list && PROJECTS.length) show(0);   // the panel is never empty; it keeps the last project you pointed at
 

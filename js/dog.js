@@ -207,6 +207,7 @@
     K = T / 44;                                    // heights below are in px at a 44px tile
     W = N * T + 12;
     OX = W / 2; OY = Math.round(34 * K);
+    root.dataset.usedWidth = W + VIEW_GAP + MINI_W + 2;   // js/site.js: the demo's own page puts its text right beside this
     H = Math.round(OY + N * T / 2 + SLAB * K + 6);
     fitCanvas(canvas, ctx, W, H);
     fitCanvas(mini, mctx, 110, 80);
@@ -912,6 +913,7 @@
     matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)').addEventListener('change', function () { onResize(); watchDpr(); }, { once: true });
   }
   window.addEventListener('resize', onResize);
+  root.addEventListener('showcase:fit', function () { if (shown) { resize(); redraw(); } });   // js/site.js: size yourself now, before it measures
   watchDpr();
   function recolor() { readColors(); redraw(); root.setAttribute('data-theme-seen', document.documentElement.dataset.theme || 'auto'); }
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);

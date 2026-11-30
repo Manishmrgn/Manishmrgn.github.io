@@ -41,11 +41,11 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
 
 ## Project pages (2026-11-10)
 
-- Home lists all 6 projects from `js/projects.js` (NeRF + SfM folded into raster: same project); each row opens `projects/<slug>.html`.
+- Home lists the first 6 of the 8 projects in `js/projects.js` (`HOME_PROJECTS` in `js/site.js`: 8 rows don't fit one screen at 1280x800), with "all 8 →" by the heading; each row opens `projects/<slug>.html`. NeRF + SfM are folded into raster (same project).
 - `node tools/build.js` writes `projects/<slug>.html`, `projects/index.html` and `sitemap.xml` from `js/projects.js`;
   `node tools/build.js --check` fails if they are stale. Generated files are committed. `demos.html` and `demos/*.html` are hand-written.
 - Add a project: add an entry to `js/projects.js` (slug, title, year, role, myPart, oneLiner, tags, overview, figures, optional
-  `with`, `pdf` + `pdfLabel`, `media`; its place in the list is its place on the site), put figures in `assets/projects/<slug>/`, run `node tools/build.js` (it also deletes pages of removed projects), run the tests.
+  `with`, `pdf` + `pdfLabel`, `link` ({ href, label }) + `qr` (an svg of that link), `media`; its place in the list is its place on the site), put figures in `assets/projects/<slug>/`, run `node tools/build.js` (it also deletes pages of removed projects), run the tests.
 - Add a showcase: its section on `index.html`, its own `demos/<name>.html` page, and a card on `demos.html` (see README, "Adding a showcase").
 - Tests: `node tests/{brain,sfm,golf,projects}.test.js` and `uv run --with playwright python tests/smoke.py`.
 
@@ -60,3 +60,12 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
 ## Still open
 
 - Hole 5: a lucky momentum setting can sink it in 3 (par 9). Left as is: under par is fine.
+
+## SCU HCI Lab projects (2026-11-29)
+
+- `ohlone-ar` and `jacaranda` (after debris). Ohlone: Manish was one of the team on the tour stops (testing, some UI elements), now on the
+  Meta Quest version; links the App Store app with a QR code. Jacaranda: Manish joined for the user study for the next paper; NOT an
+  author of the UIST 2026 poster, so the page doesn't mention it. App and prototype pictures are from scuhci.com (used with his OK); the
+  team photo (Pow Wow stop launch, with Prof. Kai Lukoff) is his own, metadata stripped.
+- Demo pages: before site.js decides whether a page fits one screen, it sends the demo 'showcase:fit' so the demo sizes itself for one
+  screen first (else a demo sized for scrolling kept the page scrolling); each demo sets data-used-width and the text column sits beside it.

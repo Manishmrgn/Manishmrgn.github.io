@@ -123,6 +123,7 @@
     OX = W / 2; OY = PAD + TOP_TILES * T;
     MS = Math.round(MAP_TILES * T); MX = W - PAD - MS; MY = H - PAD - MS;
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    root.dataset.usedWidth = wide ? W + SIDE_GAP + SIDE_W : W;   // js/site.js: the demo's own page puts its text right beside this
     fitCanvas(canvas, ctx); fitCanvas(stat, sctx);
   }
 
@@ -462,6 +463,7 @@
   reduced.addEventListener('change', wake);
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { onScreen = es[es.length - 1].isIntersecting; wake(); }).observe(root);
   window.addEventListener('resize', refit);
+  root.addEventListener('showcase:fit', refit);               // js/site.js, on the demo's own page: size yourself now, before it measures
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);   // late fonts re-wrap the lines around the course
   function recolor() { readColors(); refit(); root.setAttribute('data-theme-seen', document.documentElement.dataset.theme || 'auto'); }
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);

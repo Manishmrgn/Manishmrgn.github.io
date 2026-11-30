@@ -41,8 +41,8 @@ test('pdf and pdfLabel are both present or both absent', () => {
   PROJECTS.forEach(p => assert.strictEqual(!!p.pdf, !!p.pdfLabel, p.slug));
 });
 
-test('the 6 projects come in the agreed order', () => {
-  assert.deepStrictEqual(PROJECTS.map(p => p.slug), ['raster', 'debris', 'agent-harness', 'sft-data', 'ai-town', 'price-forecasting']);
+test('the 8 projects come in the agreed order', () => {
+  assert.deepStrictEqual(PROJECTS.map(p => p.slug), ['raster', 'debris', 'ohlone-ar', 'jacaranda', 'agent-harness', 'sft-data', 'ai-town', 'price-forecasting']);
 });
 
 // ── generator ──
@@ -312,6 +312,18 @@ test('build fails naming a missing pdf and writes nothing', () => {
   assert.ok(r.stderr.includes('assets/papers/nope.pdf'), r.stderr);
   assert.ok(!fs.existsSync(path.join(d, 'projects')) && !fs.existsSync(path.join(d, 'sitemap.xml')));
   fs.rmSync(d, { recursive: true });
+});
+
+test('an outside link shows in the meta line and at the bottom, with its QR code only when there is one', () => {
+  const L = { href: 'https://example.com/a?b=1&c=2', label: 'get it' }, A = '<a href="https://example.com/a?b=1&amp;c=2" target="_blank" rel="noopener">get it';
+  const base = Object.assign({}, PROJECTS[0], { pdf: '', pdfLabel: '' });
+  const withQr = render([Object.assign({}, base, { link: L, qr: 'assets/q.svg' })])['projects/' + base.slug + '.html'];
+  assert.ok(withQr.includes('<p class="proj-meta">' + base.role + ' · ' + base.year + ' · ' + A), 'meta');
+  assert.ok(withQr.includes('<p class="proj-link"><img src="../assets/q.svg" width="112" height="112" alt="QR code for get it"><span>' + A), 'bottom + qr');
+  const noQr = render([Object.assign({}, base, { link: L })])['projects/' + base.slug + '.html'];
+  assert.ok(noQr.includes('<p class="proj-link"><span>' + A) && !noQr.includes('QR code'), 'no qr');
+  const none = render([base])['projects/' + base.slug + '.html'];
+  assert.ok(!none.includes('proj-link'), 'no link');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

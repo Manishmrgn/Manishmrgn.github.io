@@ -241,6 +241,9 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 :root[data-theme="dark"] .proj figure img { filter: brightness(0.92); }   /* the figures are drawn for white paper */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .proj figure img { filter: brightness(0.92); } }
 .proj-pdf { margin-top: 28px; font: 13px/1.6 var(--mono); }
+.proj-link { margin-top: 28px; display: flex; align-items: center; gap: 16px; font: 13px/1.6 var(--mono); color: var(--ink-3); }
+.proj-link a { color: var(--accent-text); }
+.proj-link img { display: block; flex: none; border-radius: 4px; }   /* the QR code keeps its own white ground in dark mode, so phones can read it */
 .proj-pn { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); font: 12px/1.9 var(--mono); color: var(--ink-3); }
 .proj-talk { margin-top: 6px; font: 12px/1.6 var(--mono); color: var(--ink-3); }
 .proj-talk a { color: var(--ink-2); }
@@ -273,6 +276,7 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 
 .work { grid-area: work; align-self: stretch; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
 .work h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--ink-2); margin-bottom: 8px; }
+.work-all { margin-left: 10px; font: normal 12px/1 var(--mono); color: var(--accent-text); }
 .work-body { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 32px; max-width: 34em; min-height: 0; }
 .project-list { min-height: 0; overflow-y: auto; padding-right: 2px; }   /* scrolls only when 7 rows do not fit */
 
@@ -570,8 +574,8 @@ html.no-fit .stage { padding-bottom: 14px; }
 /* ───────── touch and phones: every control is a 44px tap target (same type size, more padding) ───────── */
 @media (pointer: coarse), (max-width: 599px) {
   .key, .top-links a, .brand, .tab, .split-toggle, .toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button, .credits-btn,
-  .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .card h2 a, .card > a, .demo-rel a { min-height: 44px; }   /* buttons centre their text by themselves */
-  .top-links a, .brand, .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .card h2 a, .card > a, .demo-rel a { display: inline-flex; align-items: center; }
+  .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .proj-link a, .work-all, .card h2 a, .card > a, .demo-rel a { min-height: 44px; }   /* buttons centre their text by themselves */
+  .top-links a, .brand, .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .proj-link a, .work-all, .card h2 a, .card > a, .demo-rel a { display: inline-flex; align-items: center; }
   .tab { padding: 0 6px; }
   .project-list .row { padding-block: 10px; }
   .help-btn, .theme-sw { position: relative; }
