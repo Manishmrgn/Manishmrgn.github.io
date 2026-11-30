@@ -136,60 +136,99 @@
   // projects + preview
   var list = $('project-list'), preview = $('project-preview');
   var PROJECTS = window.PROJECTS || [];   // js/projects.js
+  var px = null, py = null, realMove = false;   // did the cursor itself move? (set before any row hears the event)
+  document.addEventListener('pointermove', function (e) { realMove = e.clientX !== px || e.clientY !== py; px = e.clientX; py = e.clientY; }, true);
   var links = !list ? [] : PROJECTS.slice(0, HOME_PROJECTS).map(function (p, i) {
-    var li = document.createElement('li'), a = document.createElement('a'), arrow = document.createElement('span');
+    var li = document.createElement('li'), a = document.createElement('a'), meta = document.createElement('span'), arrow = document.createElement('span');
     a.className = 'row';
     a.textContent = p.title;
     a.href = 'projects/' + p.slug + '.html';
+    meta.className = 'row-meta';   // what a recruiter scans for: when, and what kind of work (shown in the index layout)
+    meta.textContent = p.year + ' · ' + p.tags.slice(0, 2).join(' · ');
+    arrow.className = 'row-arrow';
     arrow.textContent = '→';   // an internal page, not an outside link
     arrow.setAttribute('aria-hidden', 'true');
+    a.appendChild(meta);
     a.appendChild(arrow);
-    a.addEventListener('mouseenter', function () { show(i); });
+    // only a real move of the mouse onto a row selects it: when the page scrolls under a still mouse, the browser reports the rows
+    // passing under it as hovers too (at the same cursor position), and the selection used to jump while you scrolled
+    a.addEventListener('pointermove', function () { if (realMove && i !== cur) show(i); });
     a.addEventListener('focus', function () { show(i); });
     li.appendChild(a);
     list.appendChild(li);
     return a;
   });
 
-  function show(i) {
+  var emblem = list && window.Emblem && $('emblem') ? window.Emblem.attach($('emblem')) : null;
+  if (emblem) $('emblem').addEventListener('click', function (e) {   // the shape opens its project; the empty stage round it does nothing
+    var r = e.currentTarget.getBoundingClientRect();
+    if ($('preview-go') && emblem.hit(e.clientX - r.left, e.clientY - r.top)) location.href = $('preview-go').href;
+  });
+  var cur = 0;
+  function show(i, instant) {
     var p = PROJECTS[i];
+    cur = i;
+    if ($('preview-pos')) $('preview-pos').textContent = (i + 1) + ' of ' + links.length;
     links.forEach(function (a, k) { a.classList.toggle('is-active', k === i); });
     preview.querySelector('.preview-title').textContent = p.title;
     preview.querySelector('.preview-desc').textContent = p.oneLiner;
     preview.querySelector('.preview-tags').textContent = p.tags.join(' · ');
-    var media = preview.querySelector('.preview-media');
-    var src = p.media || (p.figures[0] && p.figures[0].src);   // the project's own picture unless it names one
-    media.hidden = !src;
-    media.style.cssText = src ? 'background-image:url("' + encodeURI(src) + '")' : '';
+    if ($('preview-go')) $('preview-go').href = 'projects/' + p.slug + '.html';
+    if (emblem) emblem.show(p.slug, instant);   // its voxel emblem rains into place (js/emblem.js)
   }
+  // browse without hunting: prev / next under the label, and the arrow keys in the list
+  function step(d) { show((cur + d + links.length) % links.length); }
+  if ($('preview-prev')) { $('preview-prev').addEventListener('click', function () { step(-1); }); $('preview-next').addEventListener('click', function () { step(1); }); }
+  // phones: swipe the emblem (or its label) left for the next project, right for the previous one
+  if (preview && links.length) {
+    var sx = 0, sy = 0, swiping = false;
+    preview.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; swiping = true; }, { passive: true });
+    preview.addEventListener('touchend', function (e) {
+      if (!swiping) return; swiping = false;
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+  if (list) list.addEventListener('keydown', function (e) {
+    var d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    links[(cur + d + links.length) % links.length].focus();   // focusing a row shows it
+  });
   if (list && PROJECTS.length > HOME_PROJECTS) {             // the heading links to the full list, with the count
     $('work-all').textContent = 'all ' + PROJECTS.length + ' →';
     $('work-all').hidden = false;
   }
-  if (list && PROJECTS.length) show(0);   // the panel is never empty; it keeps the last project you pointed at
+  // the panel is never empty; it keeps the last project you pointed at. Back from a project page, it opens on that project, already built.
+  var cameFrom = (document.referrer.match(/\/projects\/([\w-]+)\.html/) || [])[1], back = -1;
+  PROJECTS.slice(0, HOME_PROJECTS).forEach(function (p, k) { if (p.slug === cameFrom) back = k; });
+  if (list && PROJECTS.length) show(Math.max(back, 0), back >= 0);
 
   // footer clock: each digit is a reel of 0-9 that rolls to its value, a few ms after the one before it (like beui.dev's number
   // ticker); the reels roll in from 0 when the page opens. The time is also plain text for screen readers.
   var clock = $('clock');
   var fmt = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  // a reel: a hidden digit holds the width and baseline, a 0-9 strip rolls over it in a clipped window (also used by js/reveal.js)
+  window.Reels = {
+    make: function () {
+      var reel = document.createElement('span'), hold = document.createElement('span'), win = document.createElement('span'), strip = document.createElement('span');
+      reel.className = 'reel'; hold.className = 'reel-hold'; hold.textContent = '0'; win.className = 'reel-win'; strip.className = 'reel-strip';
+      for (var d = 0; d < 10; d++) { var n = document.createElement('span'); n.textContent = d; strip.appendChild(n); }
+      win.appendChild(strip); reel.appendChild(hold); reel.appendChild(win);
+      return { el: reel, strip: strip };
+    },
+    set: function (strip, digit, delayMs) { strip.style.transitionDelay = (delayMs || 0) + 'ms'; strip.style.transform = 'translateY(' + (-digit * 10) + '%)'; }
+  };
   var clockText, ticker, reels = [], shape = '';
   function buildReels(s) {
     ticker.textContent = ''; reels = [];
     s.split('').forEach(function (ch) {
       if (!/\d/.test(ch)) { ticker.appendChild(document.createTextNode(ch)); return; }
-      var reel = document.createElement('span'), strip = document.createElement('span');
-      reel.className = 'reel'; strip.className = 'reel-strip';
-      for (var d = 0; d < 10; d++) { var n = document.createElement('span'); n.textContent = d; strip.appendChild(n); }
-      var hold = document.createElement('span'); hold.className = 'reel-hold'; hold.textContent = '0';
-      var win = document.createElement('span'); win.className = 'reel-win'; win.appendChild(strip);
-      reel.appendChild(hold); reel.appendChild(win); ticker.appendChild(reel); reels.push(strip);
+      var r = window.Reels.make(); ticker.appendChild(r.el); reels.push(r.strip);
     });
   }
   function roll(s) {
-    s.replace(/\D/g, '').split('').forEach(function (d, i) {
-      reels[i].style.transitionDelay = i * 40 + 'ms';
-      reels[i].style.transform = 'translateY(' + (-d * 1.6) + 'em)';
-    });
+    s.replace(/\D/g, '').split('').forEach(function (d, i) { window.Reels.set(reels[i], +d, i * 40); });
   }
   function tick() {
     if (document.hidden) return;

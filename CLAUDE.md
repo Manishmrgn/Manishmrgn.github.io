@@ -48,7 +48,7 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
 - The build also stamps every page's own css/js links with `?v=<hash of the file>` (hand-written pages too), so after editing any css/js
   run `node tools/build.js` or `--check` fails. GitHub Pages caches for 10 min; the stamps make a plain reload pick up a deploy.
 - Add a project: add an entry to `js/projects.js` (slug, title, year, role, myPart, oneLiner, tags, overview, figures, optional
-  `with`, `pdf` + `pdfLabel`, `link` ({ href, label }) + `qr` (an svg of that link), `media`; its place in the list is its place on the site), put figures in `assets/projects/<slug>/`, run `node tools/build.js` (it also deletes pages of removed projects), run the tests.
+  `with`, `pdf` + `pdfLabel`, `link` ({ href, label }) + `qr` (an svg of that link); its place in the list is its place on the site), put figures in `assets/projects/<slug>/`, give it a voxel shape in `SHAPES` (js/emblem.js), run `node tools/build.js` (it also deletes pages of removed projects), run the tests.
 - Add a showcase: its section on `index.html`, its own `demos/<name>.html` page, and a card on `demos.html` (see README, "Adding a showcase").
 - Tests: `node tests/{brain,sfm,golf,projects}.test.js` and `uv run --with playwright python tests/smoke.py`.
 
@@ -67,6 +67,31 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
   A dot-matrix footer clock was tried and dropped (he didn't like it); instead the clock's digits are slot-machine reels
   (like beui.dev's number ticker, which he picked), the time also in an sr-only span. All off under prefers-reduced-motion. Kept out on purpose: glowing/rainbow buttons,
   starfield/blob/matrix-rain backgrounds, intro loaders, cursor followers.
+
+## Voxel emblems and motion between pages (2026-11-30, after bricelab.dev which Manish loves)
+
+- Home layout (his pick of four): an index. The emblem fills the whole projects area; the list is a numbered index top-left
+  (lowercase mono, the selected one underlined, in the site's own voice, not bricelab's uppercase/brackets, which he said didn't match);
+  the label (serif title, one-liner, tags, "view project →") sits top-right with a thin leader line. Recruiter-friendly browsing (his ask): rows show the
+  serif title with "year · two tags" under it, a green bar on the selected one; "← prev · n of 6 · next →" under the label (fixed
+  height so the buttons never move); ↑/↓ in the index. A row is selected only by a real mouse move (pointermove with movement), never by
+  rows sliding under a still mouse while the page scrolls. Only the shape itself is a link (Emblem hit test), not the empty stage round it.
+  Narrow desktop column (expanded demo): the plain list. Phone (<600px): home is ONE screen, no scrolling (his ask): picture/name/role/
+  availability, keys, one row of links (the email shows as "email"), only the first intro line (the header already says the rest), then the projects; no demos
+  (the "demos" key still opens their pages); the emblem takes the height left (≥120px) on top, its label and prev / next, no list (his ask); swipe the emblem left/right to
+  change project (site.js). Project pages on phones show the emblem above the title.
+
+- Home preview: the project's voxel emblem over a strip of water (js/emblem.js) instead of a figure crop. Each emblem pictures the real
+  project in colour (his ask: "use internet references"): raster = drone + camera ray + a real ArUco 4x4 id-0 marker + sparse point-cloud
+  rock; RES = 4 cubes per unit (he asked for more detail each time the emblem grew; 60fps even while switching, ~4k cubes); debris = bottle and can on sand in YOLO-palette detection frames (#FF3838, #FF701F) with label tabs; ohlone-ar = tule-reed house
+  (black doorway, pole tips; a plain dome read as a mountain), campfire, patterned basket, AR plane grid, map pin on top (a Quest headset
+  was tried and dropped); jacaranda = purple umbrella canopy, forking dark trunk, petals. Hovering a row rains the
+  cubes into the next shape (the old shape pours down into the water first, as on bricelab, never just vanishes); no rain otherwise (the constant trickle and the pour at the water were removed at his ask); the cursor interaction is OFF for now (`STIR = false` in js/emblem.js; he didn't like it). When on: the cursor drags the cubes it passes along its path (by cursor velocity), lit, then they flow home; keep stirring and their pull home weakens (`stir`), so circling sweeps the shape into a ring that rebuilds once
+  the cursor stops (checked against bricelab frame by frame; a push-aside hole was rejected);
+  the shape leans a little toward the cursor. Still drawing under prefers-reduced-motion; the loop stops when off screen or hidden.
+- Page changes use cross-document View Transitions (`@view-transition`, css): a short crossfade, and the emblem flies from home into
+  the project page header (same `view-transition-name: emblem`). Back on home it opens on the project you came from (referrer).
+- Project pages (js/reveal.js): blocks fade in as they scroll into view (no slide: moving content felt like the page shifting); numbers in "results" roll on reels like the clock (window.Reels).
 
 ## Still open
 

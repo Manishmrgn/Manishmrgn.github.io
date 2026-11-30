@@ -230,6 +230,9 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 @media (max-width: 599px) { .proj-with .sep { display: block; height: 0; overflow: hidden; } }   /* phone: people and advisors on their own lines, no "·" left dangling at a wrap */
 .proj-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font: 11px/1.6 var(--mono); color: var(--ink-3); }
 .proj-tags li { padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; }
+.proj-top { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 20px; align-items: end; }
+.proj-emblem { width: 190px; height: 160px; display: block; view-transition-name: emblem; }   /* the same emblem as on home: it flies here from there */
+@media (max-width: 599px) { .proj-top { grid-template-columns: minmax(0, 1fr); } .proj-emblem { order: -1; width: 100%; height: 170px; } }   /* phone: the emblem above the title */
 .proj-mypart { margin-top: 22px; font-size: 18px; line-height: 1.5; }
 .proj-hero { margin-top: 22px; }
 .proj-mypart b { font: 12px/1 var(--mono); color: var(--ink-3); margin-right: 4px; }
@@ -300,15 +303,35 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .preview-title { font-size: 16px; line-height: 1.3; }
 .preview-desc { font-size: 14px; line-height: 1.45; color: var(--ink-2); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }   /* one-liners are longer than the old blurbs; the page has the rest */
 .preview-tags { font: 11px/1.6 var(--mono); color: var(--ink-3); margin-top: 4px; }
-.preview-media {
-  height: 112px; margin-top: 10px;
-  border: 1px solid var(--line); border-radius: 4px;
-  background: var(--paper) top / cover no-repeat;   /* a fixed crop from the top, whatever the figure's shape (debris stacks two images: the seam stays out of view); the page has the whole figure */
+.preview .emblem { flex: 1; min-height: 110px; width: 100%; margin-top: 8px; display: block; view-transition-name: emblem; }   /* the project's voxel emblem (js/emblem.js) */
+@media (min-width: 600px) { @container (max-width: 560px) { .preview { display: none; } .work-body { grid-template-columns: minmax(0, 1fr); } } }   /* expanded showcase or a narrow desktop column: no room for a preview (phones get it stacked) */
+/* Wide enough: the bricelab-style index. The emblem fills the whole projects area; the list is a small numbered index in its top-left
+   corner; the project's label sits top-right with a leader line toward the shape, and "→ view project" (the shape itself is a link too). */
+.preview-go, .row-meta, .preview-step { display: none; }
+@container (min-width: 561px) {   /* in the site's own voice: lowercase mono, "·" separators, the selected one underlined, serif titles */
+  .work .work-body { position: relative; display: block; max-width: none; flex: 1; min-height: 250px; }
+  .work .project-list { position: absolute; left: 0; top: 0; z-index: 2; width: clamp(13em, 30cqw, 17em); counter-reset: p; overflow: visible; }
+  .work .project-list li, .work .project-list li:last-child { border: 0; }
+  .work .project-list .row { display: block; padding: 4px 0 5px 12px; border-left: 2px solid var(--line); font-size: 15px; line-height: 1.3; color: var(--ink-2); text-decoration: none; transition: border-color .2s, color .2s; }
+  .work .project-list .row::before { counter-increment: p; content: "0" counter(p); font: 11px/1 var(--mono); color: var(--ink-4); margin-right: 8px; }
+  .work .project-list .row-arrow { display: none; }
+  .work .project-list .row-meta { display: block; margin-top: 1px; font: 11px/1.5 var(--mono); color: var(--ink-3); }
+  .work .project-list a.row:hover { color: var(--ink); border-left-color: var(--ink-3); }
+  .work .project-list .row.is-active { color: var(--ink); border-left-color: var(--accent); }
+  .work .preview { position: absolute; inset: 0; display: block; }
+  .work .preview .emblem { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; --fit: .46; }   /* --fit: the share of the width the shape may use */
+  .work .preview-label { position: absolute; right: 0; top: 2px; width: clamp(11em, 27cqw, 14.5em); z-index: 1; }
+  .work .preview-title { font-size: 18px; line-height: 1.25; min-height: 2.5em; }
+  .work .preview-desc { font-size: 14px; margin-top: 4px; -webkit-line-clamp: 4; min-height: 5.8em; }   /* a fixed height, so prev / next never move */
+  .work .preview-tags { margin-top: 6px; }
+  .work .preview-go { display: inline-block; margin-top: 4px; font: 12px/1.6 var(--mono); color: var(--accent-text); text-decoration: none; }
+  .work .preview-go:hover { text-decoration: underline; }
+  .work .preview-step { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: 12px/1.6 var(--mono); color: var(--ink-3); }
+  .work .preview-step button { font: inherit; color: var(--ink-2); padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); box-shadow: 0 1px 0 var(--line); cursor: pointer; }
+  .work .preview-step button:hover { border-color: var(--ink-3); color: var(--ink); }
+  .work .preview-step button:active { transform: translateY(2px); box-shadow: none; }
+  .work .preview-label::before { content: ""; position: absolute; right: calc(100% + 8px); top: 12px; width: 56px; height: 1px; background: var(--ink-4); transform-origin: right center; transform: rotate(-16deg); }   /* the leader line */
 }
-:root[data-theme="dark"] .preview-media { filter: brightness(0.92); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .preview-media { filter: brightness(0.92); } }
-.preview-media[hidden] { display: none; }
-@container (max-width: 560px) { .preview { display: none; } .work-body { grid-template-columns: minmax(0, 1fr); } }   /* expanded showcase or a narrow window: no room for a preview */
 
 /* ───────── dog widget ───────── */
 .showcases { grid-area: dog; align-self: start; min-width: 0; }
@@ -480,12 +503,13 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 }
 .gizmo { color: var(--ink-3); flex: none; font-family: var(--mono); }
 .foot-line { flex: 1; }
-/* footer clock digits (js/site.js): a hidden digit holds the reel's width and baseline, the 0-9 strip rolls over it, clipped to one line */
-.reel { display: inline-block; position: relative; line-height: 1.6em; }
+/* rolling digits (window.Reels in js/site.js: the footer clock, the numbers in a project's results): a hidden digit holds the width
+   and baseline, the 0-9 strip rolls over it in a window clipped to one line (translateY is -digit x 10% of the strip) */
+.reel { display: inline-block; position: relative; }
 .reel-hold { visibility: hidden; }
 .reel-win { position: absolute; inset: 0; overflow: hidden; }   /* clips the strip without adding to the page's height */
 .reel-strip { display: block; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
-.reel-strip > span { display: block; line-height: 1.6em; }
+.reel-strip > span { display: block; }
 @media (prefers-reduced-motion: reduce) { .reel-strip { transition: none; } }
 .role .decoding { color: var(--accent-text); }   /* the role line decoding in, once per visit */
 .foot-line .theme-sw { margin-left: 8px; }
@@ -605,4 +629,70 @@ html.no-fit .stage { padding-bottom: 14px; }
   html, body { height: auto; }   /* taller controls: let the page scroll rather than clip */
   body { overflow: auto; }
   .page { height: auto; min-height: 100vh; }
+}
+
+/* ───────── motion between and within pages ───────── */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }   /* same-site page changes crossfade; the emblem flies from home into the project page */
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
+  ::view-transition-group(emblem) { animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); }
+}
+.rise { opacity: 0; transition: opacity .5s ease; }   /* js/reveal.js: fades in as it comes into view; no movement, so the page never seems to shift while you scroll */
+.rise.in { opacity: 1; }
+
+/* Phone: the same projects section, stacked. The emblem on top (swipe it left or right, or use prev / next), its label under it,
+   then the list to jump straight to one. js/site.js does the swipe. */
+@media (max-width: 599px) {
+  .stage .showcases { display: none; }   /* phone home: no demos (they pause when hidden); the "demos" key still opens their own pages */
+  .work .work-body { display: flex; flex-direction: column; }
+  .work .preview { display: flex; flex-direction: column; order: -1; margin-bottom: 18px; }
+  .work .preview .emblem { order: -1; width: 100%; height: 230px; margin: 0; touch-action: pan-y; }   /* the shape first, its label under it */   /* vertical drags still scroll the page */
+  .work .preview-title { font-size: 19px; line-height: 1.25; margin-top: 4px; }
+  .work .preview-desc { font-size: 15px; margin-top: 4px; }
+  .work .preview-tags { margin-top: 6px; }
+  .work .preview-go { display: inline-block; margin-top: 4px; font: 13px/2.2 var(--mono); color: var(--accent-text); }
+  .work .preview-step { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font: 12px/1.6 var(--mono); color: var(--ink-3); }
+  .work .preview-step button { font: inherit; color: var(--ink-2); min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); box-shadow: 0 1px 0 var(--line); }
+  .work .preview-step button:active { transform: translateY(2px); box-shadow: none; }
+  .work .project-list { display: none; }   /* no list on a phone: swipe (or prev / next) through the projects; "all 8 →" has the full list */
+}
+
+/* ───────── phone home: one screen, the important parts only (Manish: "it should be one page") ─────────
+   who you are (picture, name, role, availability), the keys, one row of links, the first two intro lines, and the projects:
+   the emblem takes whatever height is left (swipe it), then the title, two lines about it and ← n of 6 → · view project.
+   The page scrolls only if a very short screen can't hold even that. */
+@media (max-width: 599px) {
+  html:has(> body.home), body.home { height: 100%; }
+  body.home { overflow-x: hidden; overflow-y: auto; }
+  body.home .page { height: 100svh; min-height: 0; padding: 16px var(--pad-x) 8px; }
+  body.home .masthead { gap: 10px; }
+  body.home .mast-id { gap: 12px; }
+  body.home .me { width: 56px; height: 56px; }
+  body.home .masthead h1 { font-size: 23px; line-height: 1.1; }
+  body.home .role { margin-top: 2px; font-size: 12px; }
+  body.home .avail { font-size: 11px; line-height: 1.45; }
+  body.home .top-r { gap: 0; }
+  body.home .top-links #link-email { flex-basis: auto; margin-top: 0; font-size: 0; }      /* "email": the address itself is too long for the row */
+  body.home .top-links #link-email::after { content: "email"; font-size: 13px; }
+  body.home .stage { grid-template-areas: "intro" "work"; grid-template-rows: auto minmax(0, 1fr); row-gap: 12px; padding: 10px 0 0; }
+  body.home .intro { font-size: 15px; line-height: 1.45; }
+  body.home .intro p + p { margin-top: 0.4em; }
+  body.home .intro p + p { display: none; }   /* just "Hi, I'm Manish. I teach computers to see in 3D.": the header already says the rest */
+  body.home .work { display: flex; flex-direction: column; min-height: 0; }
+  body.home .work h2 { margin-bottom: 0; }
+  body.home .work .work-body { flex: 1; min-height: 0; }
+  body.home .work .preview { flex: 1; min-height: 0; margin-bottom: 4px; }
+  body.home .work .preview .emblem { flex: 1; height: auto; min-height: 120px; }
+  body.home .work .preview-label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+  body.home .work .preview-title, body.home .work .preview-desc { grid-column: 1 / -1; }
+  body.home .work .preview-title { font-size: 17px; margin-top: 0; }
+  body.home .work .preview-desc { font-size: 14px; line-height: 1.4; -webkit-line-clamp: 2; margin-top: 2px; }
+  body.home .work .preview-tags { display: none; }
+  body.home .work .preview-step { grid-column: 1; grid-row: 3; margin-top: 4px; justify-content: flex-start; gap: 6px; }
+  body.home .work .preview-go { grid-column: 2; grid-row: 3; margin-top: 4px; }
+  body.home .work .preview-step button { font-size: 0; width: 44px; padding: 0; }           /* arrows only: ← 1 of 6 → */
+  body.home .work .preview-step #preview-prev::before { content: "←"; font-size: 16px; }
+  body.home .work .preview-step #preview-next::before { content: "→"; font-size: 16px; }
+  body.home .foot { padding-top: 6px; font-size: 11px; }
+  body.home .gizmo { display: none; }
 }

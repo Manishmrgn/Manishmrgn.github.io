@@ -385,9 +385,8 @@ def sfm_checks(browser):
         check(f"sfm: zero console errors at {size[0]}x{size[1]}", not page.errors, "; ".join(page.errors))
         page.close()
 
-    page = open_page(browser, MOBILE_VIEWPORT)
+    page = open_page(browser, MOBILE_VIEWPORT, path="demos/sfm.html")   # phones get no demos on home: their own pages
     page.emulate_media(reduced_motion="reduce")
-    page.click("#tab-sfm")
     page.click("#sfm-film")
     check("sfm: reduced motion films all frames at once", sfm_stat(page, "frames") == str(SFM_FILM_FRAMES))
     r_az = page.get_attribute("#sfm-recon", "data-az")
@@ -401,7 +400,7 @@ def sfm_checks(browser):
 
 GOLF_FIT_JS = """() => {
   const de = document.documentElement, r = s => document.querySelector(s).getBoundingClientRect();
-  const col = r('.showcases'), c = r('#golf-canvas'), foot = r('.foot'), holes = r('#golf-holes');
+  const col = document.querySelector('.showcases') && document.querySelector('.showcases').offsetParent ? r('.showcases') : r('#golf'), c = r('#golf-canvas'), foot = r('.foot'), holes = r('#golf-holes');   // home's column, or the demo itself on its own page
   return { v: de.scrollHeight - innerHeight, h: de.scrollWidth - innerWidth, gap: foot.top - col.bottom,
            canvasIn: c.left >= col.left - 0.5 && c.right <= col.right + 0.5 && c.width > 150,
            sideIn: r('.golf-side').right <= col.right + 0.5, holesOneLine: holes.height < 24,
@@ -542,7 +541,7 @@ def golf_checks(browser):
     page = browser.new_page(viewport={"width": MOBILE_VIEWPORT[0], "height": MOBILE_VIEWPORT[1]}, reduced_motion="reduce")
     page.errors = []
     page.on("pageerror", lambda e: page.errors.append(str(e)))
-    page.goto(SITE_INDEX.as_uri() + "#golf")
+    page.goto((SITE_INDEX.parent / "demos/golf.html").as_uri())   # phones get no demos on home: their own page
     page.wait_for_timeout(SETTLE_MS)
     page.click("#golf-swing")
     check("golf: reduced motion plays the swing at once", page.evaluate("document.getElementById('golf').dataset.status") == "cup")
@@ -558,10 +557,27 @@ def project_checks(browser):
     navs = page.eval_on_selector_all(".keys a", "els => els.map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])")
     check("home: nav keys home · projects · demos, home marked current",
           navs == [["home", "index.html", "page"], ["projects", "projects/index.html", None], ["demos", "demos.html", None]], str(navs))
-    arrows = page.eval_on_selector_all("#project-list a.row span", "els => els.map(e => e.textContent)")
+    arrows = page.eval_on_selector_all("#project-list a.row span.row-arrow", "els => els.map(e => e.textContent)")
     check("home: every row ends with → (an internal page)", arrows and set(arrows) == {"→"}, str(arrows))
-    pv = page.evaluate("(() => { const m = document.querySelector('.preview-media'); return [m.hidden, getComputedStyle(m).backgroundImage, m.getBoundingClientRect().height]; })()")
-    check("home: the first project's preview shows its first figure", not pv[0] and PROJECT_SLUGS[0] in pv[1] and pv[2] >= 60, str(pv))
+    page.wait_for_timeout(1500)
+    pv = page.evaluate("(() => { const c = document.querySelector('#emblem'), r = c.getBoundingClientRect(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let ink = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) ink++; return [c.dataset.slug, Math.round(r.width), Math.round(r.height), ink]; })()")
+    check("home: the preview draws the first project's voxel emblem", pv[0] == PROJECT_SLUGS[0] and pv[1] >= 150 and pv[2] >= 100 and pv[3] > 500, str(pv))
+    page.hover("#project-list li:nth-child(2) a")
+    page.wait_for_timeout(200)
+    check("home: hovering a row switches the emblem to that project", page.evaluate("document.querySelector('#emblem').dataset.slug") == PROJECT_SLUGS[1])
+    page.evaluate("""(() => { const at = document.querySelectorAll('#project-list a')[1].getBoundingClientRect(), x = at.left + at.width / 2, y = at.top + at.height / 2, a = document.querySelectorAll('#project-list a')[3];   // the cursor has not moved: still over row 2
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true }));
+      a.dispatchEvent(new MouseEvent('mouseenter')); a.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true })); })()""")
+    check("home: a row sliding under a still mouse (scrolling) does not change the selection", page.evaluate("document.querySelector('#emblem').dataset.slug") == PROJECT_SLUGS[1])
+    page.click("#preview-next")
+    page.wait_for_timeout(100)
+    nx = page.evaluate("[document.querySelector('#emblem').dataset.slug, document.getElementById('preview-pos').textContent, location.pathname.endsWith('index.html') || location.pathname.endsWith('/')]")
+    page.click("#preview-prev"); page.click("#preview-prev")
+    page.wait_for_timeout(100)
+    pv2 = page.evaluate("[document.querySelector('#emblem').dataset.slug, document.getElementById('preview-pos').textContent]")
+    check("home: next / prev step through the projects (and wrap), without leaving the page", nx == [PROJECT_SLUGS[2], "3 of 6", True] and pv2 == [PROJECT_SLUGS[0], "1 of 6"], str([nx, pv2]))
+    page.focus("#project-list li:nth-child(1) a"); page.keyboard.press("ArrowDown"); page.keyboard.press("ArrowDown")
+    check("home: the arrow keys move through the index", page.evaluate("[document.activeElement.getAttribute('href'), document.querySelector('#emblem').dataset.slug]") == [f"projects/{PROJECT_SLUGS[2]}.html", PROJECT_SLUGS[2]])
     hrefs = page.eval_on_selector_all("#project-list a.row", "els => els.map(a => a.getAttribute('href'))")
     check("home: the first 6 projects, in order, each links to projects/<slug>.html", hrefs == [f"projects/{s}.html" for s in PROJECT_SLUGS[:6]], str(hrefs))
     al = page.evaluate("(() => { const a = document.getElementById('work-all'); return [a.hidden, a.textContent, a.getAttribute('href')]; })()")
@@ -570,10 +586,21 @@ def project_checks(browser):
 
     page = open_page(browser, MOBILE_VIEWPORT)
     ph = page.evaluate("""(() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = s => getComputedStyle(document.querySelector(s)).display !== 'none';
-      return { workAboveDemos: r('.work').bottom <= r('.showcases').top, introAboveWork: r('.intro').bottom <= r('.work').top,
-               point: v('.point'), preview: v('.preview'), crop: v('.crop') }; })()""")
-    check("home at 390px: intro, then the projects, then the demos; no stray →, no preview, no crop marks",
-          ph == {"workAboveDemos": True, "introAboveWork": True, "point": False, "preview": False, "crop": False}, str(ph))
+      return { demos: v('.showcases'), introAboveWork: r('.intro').bottom <= r('.work').top, list: v('#project-list'),
+               emblemOk: r('#emblem').height >= 120, oneScreen: document.documentElement.scrollHeight <= innerHeight, intro2: v('.intro p:nth-child(2)'), point: v('.point'), preview: v('.preview'), step: v('.preview-step'), crop: v('.crop') }; })()""")
+    check("home at 390px: one screen, no scrolling: who, keys, links, the first intro line, then the projects (emblem, label, swipe; no list); no demos, no crop marks",
+          ph == {"demos": False, "introAboveWork": True, "list": False, "emblemOk": True, "oneScreen": True, "intro2": False, "point": False, "preview": True, "step": True, "crop": False}, str(ph))
+    page.close()
+    ctx = browser.new_context(viewport={"width": MOBILE_VIEWPORT[0], "height": MOBILE_VIEWPORT[1]}, has_touch=True)
+    page = ctx.new_page()
+    page.goto(SITE_INDEX.as_uri()); page.wait_for_timeout(SETTLE_MS)
+    swipe = "(dx) => { const e = document.getElementById('emblem'), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = (cx) => new Touch({ identifier: 1, target: e, clientX: cx, clientY: y }); e.dispatchEvent(new TouchEvent('touchstart', { touches: [t(x)], changedTouches: [t(x)], bubbles: true })); e.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t(x + dx)], bubbles: true })); return document.getElementById('preview-pos').textContent; }"
+    sw = [page.evaluate(swipe, -120), page.evaluate(swipe, -120), page.evaluate(swipe, 120)]
+    check("phone: swiping the emblem left goes to the next project, right to the previous", sw == ["2 of 6", "3 of 6", "2 of 6"], str(sw))
+    page.close(); ctx.close()
+    page = open_page(browser, MOBILE_VIEWPORT, path=f"projects/{PROJECT_SLUGS[0]}.html")
+    pe = page.evaluate("(() => { const e = document.querySelector('.proj-emblem'), h = document.querySelector('.proj h1'); return [getComputedStyle(e).display !== 'none', e.getBoundingClientRect().bottom <= h.getBoundingClientRect().top]; })()")
+    check("phone project page: the emblem shows, above the title", pe == [True, True], str(pe))
     page.close()
 
     page = open_page(browser, DESKTOP_VIEWPORT, path="projects/index.html")

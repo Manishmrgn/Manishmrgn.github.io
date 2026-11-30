@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Silkscreen&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=ad4218e5">
+  <link rel="stylesheet" href="css/style.css?v=43dae0b8">
   <script defer src="js/theme.js?v=04064078"></script>
   <script defer src="js/split.js?v=3fa5dad4"></script>
   <script defer src="js/brain.js?v=819d13d0"></script>
@@ -41,8 +41,9 @@
   <script defer src="assets/models/golf-props.js?v=a4db3f18"></script>
   <script defer src="js/golf-core.js?v=039c4230"></script>
   <script defer src="js/golf.js?v=cc599baf"></script>
-  <script defer src="js/projects.js?v=a47044df"></script>
-  <script defer src="js/site.js?v=96f8df34"></script>
+  <script defer src="js/emblem.js?v=3507b84d"></script>
+  <script defer src="js/projects.js?v=4e820a4e"></script>
+  <script defer src="js/site.js?v=3374ca13"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -57,7 +58,7 @@
   }
   </script>
 </head>
-<body>
+<body class="home">
 
   <!-- viewport crop marks -->
   <div class="crop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -94,10 +95,14 @@
         <div class="work-body">
           <ul id="project-list" class="project-list" role="list"></ul>
           <div id="project-preview" class="preview" aria-live="polite">
-            <p class="preview-title"></p>
-            <p class="preview-desc"></p>
-            <p class="preview-tags"></p>
-            <div class="preview-media" hidden></div>
+            <div class="preview-label">
+              <p class="preview-title"></p>
+              <p class="preview-desc"></p>
+              <p class="preview-tags"></p>
+              <a class="preview-go" id="preview-go" href="projects/index.html">view project →</a>
+              <p class="preview-step"><button type="button" id="preview-prev" aria-label="previous project">← prev</button><span id="preview-pos"></span><button type="button" id="preview-next" aria-label="next project">next →</button></p>
+            </div>
+            <canvas class="emblem" id="emblem" aria-hidden="true"></canvas>
           </div>
         </div>
         <noscript><p class="role">Project list needs JavaScript. Find me on <a href="https://github.com/Manishmrgn">github</a>.</p></noscript>

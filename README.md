@@ -39,8 +39,8 @@ then open http://localhost:8000.
 | golf: context lines, props, hop height | the `CONFIG` block at the top of `js/golf.js` |
 | golf: hop timing (√ of hop length, whole swing ≤ 3s) | `HOP_MS`, `SWING_MS` in `CONFIG` in `js/golf-core.js` |
 
-To show a gif or image for a project, put the file in the `assets/` folder and set that project's
-`media` in `js/projects.js` to its path, e.g. `media: 'assets/nerf.gif'`.
+The home preview draws each project's voxel emblem (`SHAPES` at the top of `js/emblem.js`, one per slug; a new project
+without one gets a plain cube). The same emblem sits in the project page's header, and the page change flies it there.
 
 ## How the dog learns
 

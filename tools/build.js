@@ -115,16 +115,21 @@ function projectPage(p, projects, i) {
   const pdf = (p.pdf ? ` · ${pdfLink(p, esc(p.pdfLabel) + ' (pdf)<span aria-hidden="true">&nbsp;↗</span>')}` : '') + (p.link ? ` · ${outLink(p)}` : '');
   const body = `      <p class="back"><a href="index.html">← all projects</a></p>
       <article class="proj">
-        <h1>${esc(p.title)}</h1>
-        <p class="proj-meta">${meta(p)}${pdf}</p>${p.with && p.with.length ? `
-        <p class="proj-with">${withLine(p.with)}</p>` : ''}
-        ${tags(p)}
+        <div class="proj-top">
+          <div>
+            <h1>${esc(p.title)}</h1>
+            <p class="proj-meta">${meta(p)}${pdf}</p>${p.with && p.with.length ? `
+            <p class="proj-with">${withLine(p.with)}</p>` : ''}
+            ${tags(p)}
+          </div>
+          <canvas class="emblem proj-emblem" data-slug="${esc(p.slug)}" aria-hidden="true"></canvas>
+        </div>
         <p class="proj-mypart"><b>my part:</b> ${esc(p.myPart)}</p>${hero ? `
         <div class="proj-hero">${figure(hero, false)}</div>` : ''}
         <div class="proj-grid">
           <section><h2>problem</h2><p>${esc(p.overview.problem)}</p></section>
           <section><h2>what I built</h2>${list(p.overview.built)}</section>
-          <section><h2>results</h2>${list(p.overview.results)}</section>
+          <section class="proj-results"><h2>results</h2>${list(p.overview.results)}</section>
         </div>${rest.length ? `
         <div class="proj-figs">${rest.map(f => `
           ${figure(f, true)}`).join('')}
@@ -135,7 +140,7 @@ function projectPage(p, projects, i) {
       <nav class="proj-pn" aria-label="more projects"><a href="${esc(prev.slug)}.html" rel="prev">← ${esc(prev.title)}</a><span aria-hidden="true"> · </span><a href="${esc(next.slug)}.html" rel="next">next: ${esc(next.title)} →</a></nav>
       <p class="proj-talk">want to talk? <a href="mailto:${EMAIL}">email</a> · <a href="../${RESUME}" target="_blank" rel="noopener">resume</a></p>`;
   return layout({
-    title: p.title + ' — Manishwaran Murugan', desc: p.oneLiner, cur: 'projects', scripts: ['js/back.js'],
+    title: p.title + ' — Manishwaran Murugan', desc: p.oneLiner, cur: 'projects', scripts: ['js/emblem.js', 'js/reveal.js', 'js/back.js'],
     url: SITE + 'projects/' + p.slug + '.html',
     image: hero ? SITE + hero.src : null, body
   });

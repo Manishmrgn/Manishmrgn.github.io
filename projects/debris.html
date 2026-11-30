@@ -22,9 +22,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Silkscreen&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=ad4218e5">
+  <link rel="stylesheet" href="../css/style.css?v=43dae0b8">
   <script defer src="../js/theme.js?v=04064078"></script>
-  <script defer src="../js/site.js?v=96f8df34"></script>
+  <script defer src="../js/site.js?v=3374ca13"></script>
+  <script defer src="../js/emblem.js?v=3507b84d"></script>
+  <script defer src="../js/reveal.js?v=90a12c08"></script>
   <script defer src="../js/back.js?v=a31808f3"></script>
 </head>
 <body class="sub">
@@ -39,16 +41,21 @@
     <main>
       <p class="back"><a href="index.html">← all projects</a></p>
       <article class="proj">
-        <h1>Beach trash from the air</h1>
-        <p class="proj-meta">student researcher · VIT · 2024 · <a href="../assets/papers/uav-debris-paper.pdf" target="_blank" rel="noopener">paper (pdf)<span aria-hidden="true">&nbsp;↗</span></a></p>
-        <p class="proj-with">with Meghana V Gaonkar, Leona E Joseph<span class="sep"> · </span>advisor: Dr. R Balamurugan</p>
-        <ul class="proj-tags"><li>yolov8</li><li>uav</li><li>wise-iou</li></ul>
+        <div class="proj-top">
+          <div>
+            <h1>Beach trash from the air</h1>
+            <p class="proj-meta">student researcher · VIT · 2024 · <a href="../assets/papers/uav-debris-paper.pdf" target="_blank" rel="noopener">paper (pdf)<span aria-hidden="true">&nbsp;↗</span></a></p>
+            <p class="proj-with">with Meghana V Gaonkar, Leona E Joseph<span class="sep"> · </span>advisor: Dr. R Balamurugan</p>
+            <ul class="proj-tags"><li>yolov8</li><li>uav</li><li>wise-iou</li></ul>
+          </div>
+          <canvas class="emblem proj-emblem" data-slug="debris" aria-hidden="true"></canvas>
+        </div>
         <p class="proj-mypart"><b>my part:</b> the YOLOv8 benchmark: five variants with and without a Wise-IoU loss, plus the hyperparameter tuning and augmentation</p>
         <div class="proj-hero"><figure><a href="../assets/projects/debris/detections.jpg" target="_blank" rel="noopener"><img src="../assets/projects/debris/detections.jpg" alt="two aerial photos, one of green water and one of a debris-covered shore, with red boxes and confidence scores around detected trash"></a><figcaption>yolov8 detections on drone shots of water and shoreline</figcaption></figure></div>
         <div class="proj-grid">
           <section><h2>problem</h2><p>plastic on shorelines is hard to survey on foot; drones see a lot of coast, but something has to find the debris in the images.</p></section>
           <section><h2>what I built</h2><ul><li>a benchmark of five YOLOv8 variants (n, s, m, l, x) with and without a Wise-IoU loss</li><li>hyperparameter tuning and custom augmentation on a dataset combining two UAV sources (772 beach images and 40 river images), all labelled as one class, garbage</li><li>the 40 river images were augmented (blur, rotation, scale) into 120, for 892 images in all (772 + 120), split 636 / 128 / 128 into train, validation and test</li></ul></section>
-          <section><h2>results</h2><ul><li>YOLOv8m went from 81.7% to 86.1% mAP@50</li><li>Wise-IoU hurt the largest models: YOLOv8l and YOLOv8x lost a lot of precision, and the paper suggests it may not scale well with larger models</li><li>hyperparameter tuning (rotation 45 degrees, flips 0.5 and 0.6, MixUp 0.05) lifted YOLOv8s from 80.8% to 83.5% mAP@50</li></ul></section>
+          <section class="proj-results"><h2>results</h2><ul><li>YOLOv8m went from 81.7% to 86.1% mAP@50</li><li>Wise-IoU hurt the largest models: YOLOv8l and YOLOv8x lost a lot of precision, and the paper suggests it may not scale well with larger models</li><li>hyperparameter tuning (rotation 45 degrees, flips 0.5 and 0.6, MixUp 0.05) lifted YOLOv8s from 80.8% to 83.5% mAP@50</li></ul></section>
         </div>
         <div class="proj-figs">
           <figure><a href="../assets/projects/debris/pr-curves.jpg" target="_blank" rel="noopener"><img src="../assets/projects/debris/pr-curves.jpg" alt="two precision-recall curves for yolov8m, one at 0.818 mAP@0.5 and one at 0.861 mAP@0.5, the second hugging the top right corner more closely" loading="lazy"></a><figcaption>yolov8m precision-recall curves, standard vs tuned hyperparameters and wiou</figcaption></figure>

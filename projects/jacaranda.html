@@ -22,9 +22,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Silkscreen&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=ad4218e5">
+  <link rel="stylesheet" href="../css/style.css?v=43dae0b8">
   <script defer src="../js/theme.js?v=04064078"></script>
-  <script defer src="../js/site.js?v=96f8df34"></script>
+  <script defer src="../js/site.js?v=3374ca13"></script>
+  <script defer src="../js/emblem.js?v=3507b84d"></script>
+  <script defer src="../js/reveal.js?v=90a12c08"></script>
   <script defer src="../js/back.js?v=a31808f3"></script>
 </head>
 <body class="sub">
@@ -39,15 +41,20 @@
     <main>
       <p class="back"><a href="index.html">← all projects</a></p>
       <article class="proj">
-        <h1>Jacaranda: generative UI</h1>
-        <p class="proj-meta">student researcher · SCU HCI Lab · 2026 · <a href="https://scuhci.com/research/jacaranda/" target="_blank" rel="noopener">project page<span aria-hidden="true">&nbsp;↗</span></a></p>
-        <ul class="proj-tags"><li>generative ui</li><li>llm</li><li>hci</li></ul>
+        <div class="proj-top">
+          <div>
+            <h1>Jacaranda: generative UI</h1>
+            <p class="proj-meta">student researcher · SCU HCI Lab · 2026 · <a href="https://scuhci.com/research/jacaranda/" target="_blank" rel="noopener">project page<span aria-hidden="true">&nbsp;↗</span></a></p>
+            <ul class="proj-tags"><li>generative ui</li><li>llm</li><li>hci</li></ul>
+          </div>
+          <canvas class="emblem proj-emblem" data-slug="jacaranda" aria-hidden="true"></canvas>
+        </div>
         <p class="proj-mypart"><b>my part:</b> the user study for the team&#39;s next paper</p>
         <div class="proj-hero"><figure><a href="../assets/projects/jacaranda/prototype.jpg" target="_blank" rel="noopener"><img src="../assets/projects/jacaranda/prototype.jpg" alt="a shopping workspace of blurred suitcase listings with a YouTube Search feature added on top: a search for best carry-on suitcase under $400 and three review videos"></a><figcaption>a prototype: YouTube search grafted into a shopping workspace (image: SCU HCI Lab)</figcaption></figure></div>
         <div class="proj-grid">
           <section><h2>problem</h2><p>every website ships its own features, so people juggle tabs to stitch together what they need. Jacaranda asks which parts of a workspace people want to shape themselves and which they would hand to AI.</p></section>
           <section><h2>what I built</h2><ul><li>with the team, a user study of how people combine features across websites, for the next paper</li></ul></section>
-          <section><h2>results</h2><ul><li>the study is under way</li></ul></section>
+          <section class="proj-results"><h2>results</h2><ul><li>the study is under way</li></ul></section>
         </div>
         <p class="proj-link"><span><a href="https://scuhci.com/research/jacaranda/" target="_blank" rel="noopener">project page<span aria-hidden="true">&nbsp;↗</span></a></span></p>
       </article>
