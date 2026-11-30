@@ -5,8 +5,9 @@ How the site works, what to edit where and how to test is in README.md; this fil
 
 ## Where it stands
 
-Three showcase tabs on the right: dog lab (RL dog + lucky cat), sfm in a box (snack machine default, temple, cat),
-and gradient golf (`#golf`, newest). All three test suites pass:
+Three showcase tabs on the right, in this order (2026-11-29): sfm in a box (shown first; snack machine default, temple, cat),
+dog lab (RL dog + lucky cat) and gradient golf (`#golf`). The tabs are one row of joined keys under "three concepts … pick one:"
+so visitors see there are three. Smoke tests open home on `#dog-lab` (open_page's `tab`), since most checks are the dog's. All three test suites pass:
 
 ```
 node tests/brain.test.js

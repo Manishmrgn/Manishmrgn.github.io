@@ -308,15 +308,21 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .showcases { grid-area: dog; align-self: start; min-width: 0; }
 .showcase-intro { font-size: 15px; font-style: italic; line-height: 1.35; color: var(--ink-2); margin-bottom: 6px; }
 .tabrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 6px; }
-.tabs { display: flex; gap: 14px; }
+.tabs { display: flex; }   /* the three tabs read as one row of joined keys: a choice of three */
 .key-icon { display: inline-block; vertical-align: -1px; }
 @media (max-width: 1219px) {   /* the split column is too narrow for three tabs + "expand": icon only (the word stays for screen readers) */
   .split-toggle .key-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .key-sm { display: inline-block; height: 22px; margin: -2px 0; padding: 0 7px; font-size: 11px; line-height: 20px; white-space: nowrap; }   /* the nav key, smaller; the negative margin keeps the tab row's height */
-.tab { font: 11px/1.6 var(--mono); color: var(--ink-3); padding: 0 1px 1px; border-bottom: 1px solid transparent; white-space: nowrap; }   /* three tabs and the expand toggle share one line at the narrowest split */
-.tab:hover { color: var(--ink); }
-.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tab {   /* three tabs and the expand toggle share one line at the narrowest split */
+  height: 24px; padding: 0 9px; font: 11px/22px var(--mono); color: var(--ink-2); white-space: nowrap;
+  background: var(--paper); border: 1px solid var(--line); box-shadow: 0 1px 0 var(--line);
+}
+.tab + .tab { margin-left: -1px; }
+.tab:first-child { border-radius: 4px 0 0 4px; }
+.tab:last-child { border-radius: 0 4px 4px 0; }
+.tab:hover { position: relative; border-color: var(--ink-3); color: var(--ink); }
+.tab[aria-selected="true"] { position: relative; background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .dog { min-width: 0; }
 /* fallback is the default; dog.js adds .js-ready once the widget actually runs */
 .dog-fallback { font-style: italic; color: var(--ink-2); max-width: 28em; }
@@ -576,7 +582,7 @@ html.no-fit .stage { padding-bottom: 14px; }
   .key, .top-links a, .brand, .tab, .split-toggle, .toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button, .credits-btn,
   .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .proj-link a, .work-all, .card h2 a, .card > a, .demo-rel a { min-height: 44px; }   /* buttons centre their text by themselves */
   .top-links a, .brand, .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .proj-link a, .work-all, .card h2 a, .card > a, .demo-rel a { display: inline-flex; align-items: center; }
-  .tab { padding: 0 6px; }
+  .tab { padding: 0 12px; }
   .project-list .row { padding-block: 10px; }
   .help-btn, .theme-sw { position: relative; }
   .help-btn::after, .theme-sw::after { content: ""; position: absolute; inset: -13px; }   /* round controls keep their size; the hit area grows */

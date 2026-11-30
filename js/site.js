@@ -39,8 +39,8 @@
 
   // showcase tabs: id = the tabpanel <section id> in index.html. See README, "Adding a showcase".
   var SHOWCASES = [
+    { id: 'sfm', label: 'sfm in a box' },   // the first one is shown when the page opens
     { id: 'dog-lab', label: 'dog lab' },
-    { id: 'sfm', label: 'sfm in a box' },
     { id: 'golf', label: 'gradient golf' }
   ];
 

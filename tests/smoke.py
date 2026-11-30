@@ -761,7 +761,7 @@ def find_dog_tile(page):
     return None
 
 
-def open_page(browser, size, block=None, path=None):
+def open_page(browser, size, block=None, path=None, tab="dog-lab"):   # home opens on this tab (most checks are the dog's); tab=None: no hash
     page = browser.new_page(viewport={"width": size[0], "height": size[1]})
     page.set_default_timeout(PAGE_TIMEOUT_MS)
     page.errors = []
@@ -772,8 +772,9 @@ def open_page(browser, size, block=None, path=None):
     page.route("**/fonts.gstatic.com/**", lambda r: r.fulfill(status=200, body=""))
     if block:
         page.route(block, lambda r: r.abort())
-    page.goto((SITE_INDEX.parent / path).as_uri() if path else SITE_INDEX.as_uri())
+    page.goto((SITE_INDEX.parent / path).as_uri() if path else SITE_INDEX.as_uri() + ("#" + tab if tab else ""))
     page.wait_for_timeout(SETTLE_MS)
+    if not path and tab: page.evaluate("scrollTo(0, 0)")   # the hash only picks the tab; a phone would also jump down to it
     return page
 
 
@@ -1181,8 +1182,14 @@ def main():
             check(f"footer is one line at {size[0]}x{size[1]}", o["footLines"] == 1, str(o))
             page.close()
 
-        page = open_page(browser, DESKTOP_VIEWPORT)
-        check("dog lab tab is selected and its panel visible", page.get_attribute("#tab-dog-lab", "aria-selected") == "true" and page.is_visible("#dog-lab"))
+        page = open_page(browser, DESKTOP_VIEWPORT, tab=None)
+        labels = page.eval_on_selector_all("#showcase-tabs [role=tab]", "els => els.map(e => e.textContent)")
+        check("home opens on sfm in a box, the first of three tabs", labels == ["sfm in a box", "dog lab", "gradient golf"]
+              and page.get_attribute("#tab-sfm", "aria-selected") == "true" and page.is_visible("#sfm") and not page.is_visible("#dog-lab"), str(labels))
+        intro = page.inner_text(".showcase-intro")
+        check("the line above the tabs says there are three, pick one", intro.startswith("three ") and "pick one" in intro, intro)
+        tb = page.evaluate("(() => { const t = [...document.querySelectorAll('#showcase-tabs [role=tab]')], cs = t.map(e => getComputedStyle(e)); return { bordered: cs.every(c => parseFloat(c.borderTopWidth) >= 1), joined: t.slice(1).every((e, i) => Math.abs(e.getBoundingClientRect().left - t[i].getBoundingClientRect().right) <= 1.5), filled: cs[0].backgroundColor !== cs[1].backgroundColor }; })()")
+        check("the tabs are one row of joined keys, the selected one filled", tb == {"bordered": True, "joined": True, "filled": True}, str(tb))
         page.close()
         page = open_page(browser, DESKTOP_VIEWPORT)
         page.goto(SITE_INDEX.as_uri() + "#dog-lab")
