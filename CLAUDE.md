@@ -7,7 +7,7 @@ How the site works, what to edit where and how to test is in README.md; this fil
 
 Three showcase tabs on the right, in this order (2026-11-29): sfm in a box (shown first; snack machine default, temple, cat),
 dog lab (RL dog + lucky cat) and gradient golf (`#golf`). The tabs are one row of joined keys under "three concepts … pick one:"
-so visitors see there are three; the selected key's ink is one `.tab-ink` that slides between them (2026-11-30). Smoke tests open home on `#dog-lab` (open_page's `tab`), since most checks are the dog's. All three test suites pass:
+so visitors see there are three; the selected key's ink is one `.key-ink` that slides between them (same on home/projects/demos) (2026-11-30). Smoke tests open home on `#dog-lab` (open_page's `tab`), since most checks are the dog's. All three test suites pass:
 
 ```
 node tests/brain.test.js
@@ -62,9 +62,10 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
 
 ## Small motion borrowed from easyui.site (2026-11-30)
 
-- Only the three that fit the ink/paper/voxel look, rebuilt in plain JS/CSS (no React): footer clock as a 5x7 dot matrix
-  (time also in an sr-only span), sliding ink + press dip on the demo tabs, and the role line under the name decoding in once
-  per visit (green while scrambling). All off under prefers-reduced-motion. Kept out on purpose: glowing/rainbow buttons,
+- Rebuilt in plain JS/CSS (no React): sliding ink on the demo tabs and on home/projects/demos (from the key you left); every key (home/projects/demos, expand, the tabs) dips when
+  pressed; the role line under the name decodes in once per visit (green while scrambling, 1.8s; 0.7s was too fast for Manish).
+  A dot-matrix footer clock was tried and dropped (he didn't like it); instead the clock's digits are slot-machine reels
+  (like beui.dev's number ticker, which he picked), the time also in an sr-only span. All off under prefers-reduced-motion. Kept out on purpose: glowing/rainbow buttons,
   starfield/blob/matrix-rain backgrounds, intro loaders, cursor followers.
 
 ## Still open

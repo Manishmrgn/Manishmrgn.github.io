@@ -92,22 +92,41 @@
   });
   if (tabBar) window.addEventListener('hashchange', function () { var id = fromHash(); if (id) select(id, false); });
   if (tabBar) select(fromHash() || SHOWCASES[0].id, false);
-  // the selected key's ink is one piece that slides to the tab you pick (placed without motion first, then animated from there on)
-  if (tabBar) {
+  // A row of keys whose selected ink is one piece that slides to the key you pick: the demo tabs, and the home / projects / demos
+  // keys (there the ink starts on the key you came from and slides to this page's). placeAt(key) moves it; animate after ready().
+  function keyInk(row) {
     var ink = document.createElement('span');
-    ink.className = 'tab-ink'; ink.setAttribute('aria-hidden', 'true');
-    tabBar.appendChild(ink);
-    tabBar.classList.add('has-ink');
-    var placeInk = function () {
-      var t = $('tab-' + current);
-      ink.style.cssText = 'width:' + t.offsetWidth + 'px;height:' + t.offsetHeight + 'px;transform:translate(' + t.offsetLeft + 'px,' + t.offsetTop + 'px);border-radius:' + getComputedStyle(t).borderRadius;
+    ink.className = 'key-ink'; ink.setAttribute('aria-hidden', 'true');
+    row.appendChild(ink);
+    row.classList.add('has-ink');
+    return {
+      placeAt: function (k) {
+        ink.style.cssText = 'width:' + k.offsetWidth + 'px;height:' + k.offsetHeight + 'px;transform:translate(' + k.offsetLeft + 'px,' + k.offsetTop + 'px);border-radius:' + getComputedStyle(k).borderRadius;
+      },
+      ready: function () { ink.getBoundingClientRect(); row.classList.add('ink-ready'); }   // the placement so far is committed without motion
     };
-    placeInk();
-    tabs.forEach(function (b) { b.addEventListener('click', placeInk); });
-    tabBar.addEventListener('keydown', placeInk);
-    window.addEventListener('hashchange', placeInk);
-    if (window.ResizeObserver) new ResizeObserver(placeInk).observe(tabBar);   // tab widths change with the font and the touch padding
-    requestAnimationFrame(function () { requestAnimationFrame(function () { tabBar.classList.add('ink-ready'); }); });
+  }
+  if (tabBar) {
+    var tabInk = keyInk(tabBar), placeTab = function () { tabInk.placeAt($('tab-' + current)); };
+    placeTab();
+    tabs.forEach(function (b) { b.addEventListener('click', placeTab); });
+    tabBar.addEventListener('keydown', placeTab);
+    window.addEventListener('hashchange', placeTab);
+    if (window.ResizeObserver) new ResizeObserver(placeTab).observe(tabBar);   // tab widths change with the font and the touch padding
+    requestAnimationFrame(tabInk.ready);
+  }
+  var nav = document.querySelector('.keys'), navKeys = nav ? Array.prototype.slice.call(nav.querySelectorAll('.key')) : [],
+      here = navKeys.filter(function (k) { return k.getAttribute('aria-current') === 'page'; })[0];
+  if (here) {
+    var navInk = keyInk(nav), from = null, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { from = navKeys[+sessionStorage.getItem('nav-from')]; sessionStorage.removeItem('nav-from'); } catch (e) {}
+    navInk.placeAt(from && !still ? from : here);
+    navInk.ready();
+    navInk.placeAt(here);
+    if (window.ResizeObserver) new ResizeObserver(function () { navInk.placeAt(here); }).observe(nav);
+    navKeys.forEach(function (k) {
+      if (k !== here) k.addEventListener('click', function () { try { sessionStorage.setItem('nav-from', navKeys.indexOf(here)); } catch (e) {} });
+    });
   }
   // a demo's own page has no tabs: its one showcase is simply shown (it starts its teaching lines and sizes itself on this)
   Array.prototype.forEach.call(document.querySelectorAll('.demo-page section.dog'), function (panel) {
@@ -149,63 +168,44 @@
   }
   if (list && PROJECTS.length) show(0);   // the panel is never empty; it keeps the last project you pointed at
 
-  // footer clock: drawn as a 5x7 dot matrix (unlit dots stay faint); the time is also there as text for screen readers
+  // footer clock: each digit is a reel of 0-9 that rolls to its value, a few ms after the one before it (like beui.dev's number
+  // ticker); the reels roll in from 0 when the page opens. The time is also plain text for screen readers.
   var clock = $('clock');
-  var fmt = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' });
-  var GLYPH = {
-    '0': '01110 10001 10011 10101 11001 10001 01110', '1': '00100 01100 00100 00100 00100 00100 01110',
-    '2': '01110 10001 00001 00010 00100 01000 11111', '3': '11111 00010 00100 00010 00001 10001 01110',
-    '4': '00010 00110 01010 10010 11111 00010 00010', '5': '11111 10000 11110 00001 00001 10001 01110',
-    '6': '00110 01000 10000 11110 10001 10001 01110', '7': '11111 00001 00010 00100 01000 01000 01000',
-    '8': '01110 10001 10001 01110 10001 10001 01110', '9': '01110 10001 10001 01111 00001 00010 01100',
-    ':': '0 0 1 0 1 0 0', ' ': '00 00 00 00 00 00 00',
-    'a': '00000 00000 01110 00001 01111 10001 01111', 'p': '00000 00000 11110 10001 11110 10000 10000',
-    'm': '00000 00000 11010 10101 10101 10101 10101'
-  };
-  var PITCH = 1.9, SVGNS = 'http://www.w3.org/2000/svg', clockText = null, clockDots = null, shown = '';
-  function rows(ch) { return (GLYPH[ch] || GLYPH[' ']).split(' '); }
-  function drawClock(s) {   // a new matrix when the shape changes (12:59 → 1:00); otherwise only the dots that changed switch
-    var shape = s.replace(/\d/g, '0');
-    if (!clockDots || shape !== shown.replace(/\d/g, '0')) {
-      var x = 0, svg = document.createElementNS(SVGNS, 'svg');
-      svg.setAttribute('class', 'clock-dots'); svg.setAttribute('aria-hidden', 'true');
-      s.split('').forEach(function (ch) {
-        var r = rows(ch), g = document.createElementNS(SVGNS, 'g');
-        r.forEach(function (row, y) {
-          row.split('').forEach(function (_, cx) {
-            var c = document.createElementNS(SVGNS, 'circle');
-            c.setAttribute('cx', ((x + cx) * PITCH + PITCH / 2).toFixed(2)); c.setAttribute('cy', (y * PITCH + PITCH / 2).toFixed(2)); c.setAttribute('r', '0.74');
-            c.style.transitionDelay = y * 30 + 'ms';   // a changed digit fills in top to bottom
-            g.appendChild(c);
-          });
-        });
-        svg.appendChild(g);
-        x += r[0].length + 1;
-      });
-      svg.setAttribute('width', ((x - 1) * PITCH).toFixed(2)); svg.setAttribute('height', (7 * PITCH).toFixed(2));
-      if (clockDots) clock.replaceChild(svg, clockDots); else clock.appendChild(svg);
-      clockDots = svg; shown = '';
-    }
-    s.split('').forEach(function (ch, i) {
-      if (ch === shown[i]) return;
-      var lit = rows(ch).join(''), dots = clockDots.children[i].children;
-      for (var k = 0; k < dots.length; k++) dots[k].classList.toggle('on', lit[k] === '1');
+  var fmt = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  var clockText, ticker, reels = [], shape = '';
+  function buildReels(s) {
+    ticker.textContent = ''; reels = [];
+    s.split('').forEach(function (ch) {
+      if (!/\d/.test(ch)) { ticker.appendChild(document.createTextNode(ch)); return; }
+      var reel = document.createElement('span'), strip = document.createElement('span');
+      reel.className = 'reel'; strip.className = 'reel-strip';
+      for (var d = 0; d < 10; d++) { var n = document.createElement('span'); n.textContent = d; strip.appendChild(n); }
+      var hold = document.createElement('span'); hold.className = 'reel-hold'; hold.textContent = '0';
+      var win = document.createElement('span'); win.className = 'reel-win'; win.appendChild(strip);
+      reel.appendChild(hold); reel.appendChild(win); ticker.appendChild(reel); reels.push(strip);
     });
-    shown = s;
+  }
+  function roll(s) {
+    s.replace(/\D/g, '').split('').forEach(function (d, i) {
+      reels[i].style.transitionDelay = i * 40 + 'ms';
+      reels[i].style.transform = 'translateY(' + (-d * 1.6) + 'em)';
+    });
   }
   function tick() {
     if (document.hidden) return;
-    var s = fmt.format(new Date()).toLowerCase().replace(/\s+/g, ' ');
+    var s = fmt.format(new Date()).toLowerCase().replace(/\s+/g, ' '), sh = s.replace(/\d/g, '0');
     clockText.textContent = s;
-    drawClock(s);
+    if (sh === shape) { roll(s); return; }
+    shape = sh; buildReels(s);   // first draw, or 12:59 → 1:00: fresh reels at 0 that roll to the time
+    requestAnimationFrame(function () { requestAnimationFrame(function () { roll(s); }); });
   }
   if (clock) {
     clock.textContent = '';
-    clockText = document.createElement('span');
-    clockText.className = 'sr-only';
-    clock.appendChild(clockText);
+    clockText = document.createElement('span'); clockText.className = 'sr-only';
+    ticker = document.createElement('span'); ticker.className = 'ticker'; ticker.setAttribute('aria-hidden', 'true');
+    clock.appendChild(clockText); clock.appendChild(ticker);
     tick();
-    setInterval(tick, 5000);
+    setInterval(tick, 1000);
     document.addEventListener('visibilitychange', tick);   // catch up the moment the tab is visible again
   }
 
@@ -213,7 +213,7 @@
   var role = document.querySelector('.masthead .role'), seen = false;
   try { seen = sessionStorage.getItem('role-decoded') === '1'; sessionStorage.setItem('role-decoded', '1'); } catch (e) {}
   if (role && !seen && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    var finalRole = role.textContent, GLYPHS = 'abcdefghijklmnopqrstuvwxyz0123456789#%&', t0 = 0, DECODE_MS = 700;
+    var finalRole = role.textContent, GLYPHS = 'abcdefghijklmnopqrstuvwxyz0123456789#%&', t0 = 0, last = 0, DECODE_MS = 1800, SHUFFLE_MS = 90;
     var done = document.createElement('span'), rest = document.createElement('span');
     rest.className = 'decoding';
     role.setAttribute('aria-label', finalRole);
@@ -222,8 +222,11 @@
     requestAnimationFrame(function step(now) {
       if (!t0) t0 = now;
       var k = Math.min(finalRole.length, Math.floor((now - t0) / DECODE_MS * finalRole.length));
+      if (now - last >= SHUFFLE_MS || k !== done.textContent.length) {   // new random letters a few times a second, not every frame
+        last = now;
+        rest.textContent = finalRole.slice(k).replace(/[^ ·]/g, function () { return GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; });
+      }
       done.textContent = finalRole.slice(0, k);
-      rest.textContent = finalRole.slice(k).replace(/[^ ·]/g, function () { return GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; });
       if (k < finalRole.length) requestAnimationFrame(step);
       else { role.textContent = finalRole; role.removeAttribute('aria-label'); }
     });
