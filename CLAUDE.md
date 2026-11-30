@@ -7,7 +7,7 @@ How the site works, what to edit where and how to test is in README.md; this fil
 
 Three showcase tabs on the right, in this order (2026-11-29): sfm in a box (shown first; snack machine default, temple, cat),
 dog lab (RL dog + lucky cat) and gradient golf (`#golf`). The tabs are one row of joined keys under "three concepts … pick one:"
-so visitors see there are three. Smoke tests open home on `#dog-lab` (open_page's `tab`), since most checks are the dog's. All three test suites pass:
+so visitors see there are three; the selected key's ink is one `.tab-ink` that slides between them (2026-11-30). Smoke tests open home on `#dog-lab` (open_page's `tab`), since most checks are the dog's. All three test suites pass:
 
 ```
 node tests/brain.test.js
@@ -59,6 +59,13 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
 - Each demo page: back link, title, the demo (section copied from `index.html`, `data-fill`: grows to fill its column, one screen at
   1280×800 / 1440×900) and "the idea / what you see / try this / why I built it". The dog lab's line names Dr. Tianxin Zhou (one place, `demos/dog-lab.html`).
 - The three pages are in the sitemap via `DEMOS` in `tools/build.js`.
+
+## Small motion borrowed from easyui.site (2026-11-30)
+
+- Only the three that fit the ink/paper/voxel look, rebuilt in plain JS/CSS (no React): footer clock as a 5x7 dot matrix
+  (time also in an sr-only span), sliding ink + press dip on the demo tabs, and the role line under the name decoding in once
+  per visit (green while scrambling). All off under prefers-reduced-motion. Kept out on purpose: glowing/rainbow buttons,
+  starfield/blob/matrix-rain backgrounds, intro loaders, cursor followers.
 
 ## Still open
 

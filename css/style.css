@@ -308,7 +308,7 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .showcases { grid-area: dog; align-self: start; min-width: 0; }
 .showcase-intro { font-size: 15px; font-style: italic; line-height: 1.35; color: var(--ink-2); margin-bottom: 6px; }
 .tabrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 6px; }
-.tabs { display: flex; }   /* the three tabs read as one row of joined keys: a choice of three */
+.tabs { display: flex; position: relative; }   /* the three tabs read as one row of joined keys: a choice of three */
 .key-icon { display: inline-block; vertical-align: -1px; }
 @media (max-width: 1219px) {   /* the split column is too narrow for three tabs + "expand": icon only (the word stays for screen readers) */
   .split-toggle .key-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -319,10 +319,16 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
   background: var(--paper); border: 1px solid var(--line); box-shadow: 0 1px 0 var(--line);
 }
 .tab + .tab { margin-left: -1px; }
+.tab { position: relative; z-index: 1; transition: color .2s; }
 .tab:first-child { border-radius: 4px 0 0 4px; }
-.tab:last-child { border-radius: 0 4px 4px 0; }
-.tab:hover { position: relative; border-color: var(--ink-3); color: var(--ink); }
-.tab[aria-selected="true"] { position: relative; background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tab:last-of-type { border-radius: 0 4px 4px 0; }
+.tab:hover { border-color: var(--ink-3); color: var(--ink); }
+.tab:active { transform: translateY(1px); box-shadow: none; }   /* a key you press down */
+.tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tabs.has-ink .tab[aria-selected="true"] { background: transparent; z-index: 3; }   /* its ink is .tab-ink, one piece that slides between the keys (js/site.js) */
+.tab-ink { position: absolute; left: 0; top: 0; z-index: 2; background: var(--ink); pointer-events: none; }
+.tabs.ink-ready .tab-ink { transition: transform .28s cubic-bezier(.3, .7, .2, 1), width .28s cubic-bezier(.3, .7, .2, 1), border-radius .28s; }
+@media (prefers-reduced-motion: reduce) { .tabs.ink-ready .tab-ink, .tab { transition: none; } .tab:active { transform: none; } }
 .dog { min-width: 0; }
 /* fallback is the default; dog.js adds .js-ready once the widget actually runs */
 .dog-fallback { font-style: italic; color: var(--ink-2); max-width: 28em; }
@@ -473,6 +479,11 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 }
 .gizmo { color: var(--ink-3); flex: none; font-family: var(--mono); }
 .foot-line { flex: 1; }
+.clock-dots { vertical-align: -1px; overflow: visible; }   /* the footer time as a 5x7 dot matrix (js/site.js) */
+.clock-dots circle { fill: currentColor; opacity: .16; transition: opacity .3s; }
+.clock-dots circle.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .clock-dots circle { transition: none; } }
+.role .decoding { color: var(--accent-text); }   /* the role line decoding in, once per visit */
 .foot-line .theme-sw { margin-left: 8px; }
 .credits-btn { text-decoration: underline; text-decoration-color: var(--ink-4); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .credits-btn:hover { text-decoration-color: currentColor; }

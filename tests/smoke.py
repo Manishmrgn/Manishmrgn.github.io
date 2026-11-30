@@ -1190,6 +1190,14 @@ def main():
         check("the line above the tabs says there are three, pick one", intro.startswith("three ") and "pick one" in intro, intro)
         tb = page.evaluate("(() => { const t = [...document.querySelectorAll('#showcase-tabs [role=tab]')], cs = t.map(e => getComputedStyle(e)); return { bordered: cs.every(c => parseFloat(c.borderTopWidth) >= 1), joined: t.slice(1).every((e, i) => Math.abs(e.getBoundingClientRect().left - t[i].getBoundingClientRect().right) <= 1.5), filled: cs[0].backgroundColor !== cs[1].backgroundColor }; })()")
         check("the tabs are one row of joined keys, the selected one filled", tb == {"bordered": True, "joined": True, "filled": True}, str(tb))
+        INK_JS = "(() => { const i = document.querySelector('#showcase-tabs .tab-ink').getBoundingClientRect(), t = document.querySelector('#showcase-tabs [aria-selected=true]').getBoundingClientRect(); return Math.abs(i.left - t.left) < 1 && Math.abs(i.width - t.width) < 1 && Math.abs(i.top - t.top) < 1; })()"
+        check("the ink sits on the selected tab", page.evaluate(INK_JS))
+        page.click("#tab-golf")
+        page.wait_for_timeout(500)
+        check("the ink slides to the tab you pick", page.evaluate(INK_JS) and page.get_attribute("#tab-golf", "aria-selected") == "true")
+        ck = page.evaluate("(() => { const c = document.querySelector('#clock'), s = c.querySelector('.sr-only'), g = c.querySelectorAll('svg.clock-dots > g'); return { text: s.textContent, glyphs: g.length, lit: c.querySelectorAll('circle.on').length, hidden: c.querySelector('svg').getAttribute('aria-hidden') }; })()")
+        check("the clock is a dot matrix, with the time as text for screen readers", __import__("re").fullmatch(r"\d{1,2}:\d\d [ap]m", ck["text"]) is not None
+              and ck["glyphs"] == len(ck["text"]) and ck["lit"] > 20 and ck["hidden"] == "true", str(ck))
         page.close()
         page = open_page(browser, DESKTOP_VIEWPORT)
         page.goto(SITE_INDEX.as_uri() + "#dog-lab")
