@@ -44,6 +44,8 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
 - Home lists the first 6 of the 8 projects in `js/projects.js` (`HOME_PROJECTS` in `js/site.js`: 8 rows don't fit one screen at 1280x800), with "all 8 →" by the heading; each row opens `projects/<slug>.html`. NeRF + SfM are folded into raster (same project).
 - `node tools/build.js` writes `projects/<slug>.html`, `projects/index.html` and `sitemap.xml` from `js/projects.js`;
   `node tools/build.js --check` fails if they are stale. Generated files are committed. `demos.html` and `demos/*.html` are hand-written.
+- The build also stamps every page's own css/js links with `?v=<hash of the file>` (hand-written pages too), so after editing any css/js
+  run `node tools/build.js` or `--check` fails. GitHub Pages caches for 10 min; the stamps make a plain reload pick up a deploy.
 - Add a project: add an entry to `js/projects.js` (slug, title, year, role, myPart, oneLiner, tags, overview, figures, optional
   `with`, `pdf` + `pdfLabel`, `link` ({ href, label }) + `qr` (an svg of that link), `media`; its place in the list is its place on the site), put figures in `assets/projects/<slug>/`, run `node tools/build.js` (it also deletes pages of removed projects), run the tests.
 - Add a showcase: its section on `index.html`, its own `demos/<name>.html` page, and a card on `demos.html` (see README, "Adding a showcase").

@@ -214,7 +214,7 @@ const DEMO_TEXT = {
   sfm: { title: 'SfM in a box', summary: SFM_SUMMARY,
     why: 'I learned structure from motion during my research internship at IISc, where we rebuilt scenes from drone photos in 3D and used markers to give them real-world scale. this is the core idea, small enough to play with.' }
 };
-const DEMO_SCRIPTS = /src="[^"]*(brain|dog|sfm-core|sfm|golf-core|golf|split|lucky-cat|temple|snack-machine|golf-props)\.js"/;
+const DEMO_SCRIPTS = /src="[^"]*(brain|dog|sfm-core|sfm|golf-core|golf|split|lucky-cat|temple|snack-machine|golf-props)\.js(\?v=[0-9a-f]+)?"/;
 
 test('DEMOS lists golf, dog lab, sfm in that order, and the sitemap has a page for each', () => {
   assert.deepStrictEqual(DEMOS, ['golf', 'dog-lab', 'sfm']);
@@ -252,7 +252,7 @@ test('each demo page: header copy, title, description, canonical, og tags with i
     assert.ok(h.includes('<p>' + d.why + '</p>'), f + ' why I built it, verbatim');
     assert.ok(!/role="tabpanel"|showcase-tabs|split-toggle|js\/split\.js/.test(h), f + ' has tab or split leftovers');
     const re = /\b(?:href|src)="([^"]*)"/g; let m;
-    while ((m = re.exec(h))) if (!/^([a-z]+:|#|\/\/)/i.test(m[1])) assert.ok(fs.existsSync(path.join(root, 'demos', m[1].split('#')[0])), f + ' -> ' + m[1]);
+    while ((m = re.exec(h))) if (!/^([a-z]+:|#|\/\/)/i.test(m[1])) assert.ok(fs.existsSync(path.join(root, 'demos', m[1].split(/[?#]/)[0])), f + ' -> ' + m[1]);
   });
   assert.ok(read('demos/sfm.html').includes('<a href="../projects/raster.html">related project: True-scale 3D from drones →</a>'), 'sfm raster link');
 });
@@ -260,7 +260,7 @@ test('each demo page: header copy, title, description, canonical, og tags with i
 test('each demo page loads only its own demo scripts', () => {
   const own = { golf: ['golf-props', 'golf-core', 'golf'], 'dog-lab': ['brain', 'dog'], sfm: ['sfm-core', 'lucky-cat', 'temple', 'snack-machine', 'sfm'] };
   DEMOS.forEach(name => {
-    const got = [...read('demos/' + name + '.html').matchAll(/src="[^"]*\/([a-z-]+)\.js"/g)].map(m => m[1]).filter(n => DEMO_SCRIPTS.test('src="' + n + '.js"'));
+    const got = [...read('demos/' + name + '.html').matchAll(/src="[^"]*\/([a-z-]+)\.js(?:\?v=[0-9a-f]+)?"/g)].map(m => m[1]).filter(n => DEMO_SCRIPTS.test('src="' + n + '.js"'));
     assert.deepStrictEqual(got, own[name], name);
   });
 });
@@ -271,13 +271,32 @@ test('the dog lab names the professor once (a one-line change)', () => {
 
 function tempSite() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'portfolio-'));
-  fs.mkdirSync(path.join(d, 'js'));
-  fs.copyFileSync(path.join(root, 'js', 'projects.js'), path.join(d, 'js', 'projects.js'));
+  ['js', 'css', 'demos', path.join('assets', 'models')].forEach(s => fs.cpSync(path.join(root, s), path.join(d, s), { recursive: true }));   // pages stamp their css/js
+  ['index.html', 'demos.html', '404.html'].forEach(f => fs.copyFileSync(path.join(root, f), path.join(d, f)));
   fs.cpSync(path.join(root, 'assets', 'projects'), path.join(d, 'assets', 'projects'), { recursive: true });
   fs.cpSync(path.join(root, 'assets', 'papers'), path.join(d, 'assets', 'papers'), { recursive: true });
   return d;
 }
 const build = (d, ...args) => spawnSync('node', [path.join(root, 'tools', 'build.js'), ...args], { encoding: 'utf8', env: Object.assign({}, process.env, { BUILD_ROOT: d }) });
+
+test('pages link their own css/js with a content version; a changed file makes --check name the stale pages', () => {
+  const d = tempSite(), crypto = require('crypto');
+  assert.strictEqual(build(d).status, 0);
+  const v = f => crypto.createHash('sha1').update(fs.readFileSync(path.join(d, f))).digest('hex').slice(0, 8);
+  const home = fs.readFileSync(path.join(d, 'index.html'), 'utf8'), golf = fs.readFileSync(path.join(d, 'demos', 'golf.html'), 'utf8'), raster = fs.readFileSync(path.join(d, 'projects', 'raster.html'), 'utf8');
+  assert.ok(home.includes('href="css/style.css?v=' + v('css/style.css') + '"') && home.includes('src="js/projects.js?v=' + v('js/projects.js') + '"'), 'home');
+  assert.ok(golf.includes('src="../js/golf.js?v=' + v('js/golf.js') + '"') && golf.includes('src="../assets/models/golf-props.js?v=' + v('assets/models/golf-props.js') + '"'), 'demo page');
+  assert.ok(raster.includes('href="../css/style.css?v=' + v('css/style.css') + '"') && raster.includes('src="../js/back.js?v='), 'project page');
+  assert.ok(!/(src|href)="[^"]*fonts\.googleapis[^"]*\?v=/.test(home), 'other sites are left alone');
+  assert.strictEqual(build(d, '--check').status, 0);
+  fs.appendFileSync(path.join(d, 'js', 'golf.js'), '\n// edited\n');
+  const r = build(d, '--check');
+  assert.strictEqual(r.status, 1);
+  assert.ok(r.stderr.includes('demos/golf.html') && r.stderr.includes('index.html') && !r.stderr.includes('demos/sfm.html'), r.stderr);
+  assert.strictEqual(build(d).status, 0);
+  assert.strictEqual(build(d, '--check').status, 0);
+  fs.rmSync(d, { recursive: true });
+});
 
 test('build --check exits 1 and names a stale page', () => {
   const d = tempSite();

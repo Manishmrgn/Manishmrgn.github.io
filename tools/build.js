@@ -1,9 +1,11 @@
-/* build.js — generates projects/*.html and sitemap.xml from js/projects.js.
+/* build.js — generates projects/*.html and sitemap.xml from js/projects.js, and stamps every page's own css/js links with a
+ * version (?v= + a hash of the file), so a reload after a deploy fetches the changed files instead of the browser's copy.
  *   node tools/build.js           write files
  *   node tools/build.js --check   write nothing; exit 1 listing stale files
  */
 'use strict';
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const root = process.env.BUILD_ROOT || path.join(__dirname, '..'); // BUILD_ROOT lets tests build into a temp copy
 const PROJECTS = require(path.join(root, 'js', 'projects.js'));
@@ -163,12 +165,25 @@ function render(projects = PROJECTS) {
   return out;
 }
 
+// "css/style.css" -> "css/style.css?v=<8 hex of its content>", for this site's own css/js (not fonts, not other sites); page = its path from root
+const HAND_PAGES = ['index.html', 'demos.html', '404.html'].concat(DEMOS.map(d => 'demos/' + d + '.html'));
+const OWN_ASSET = /((?:src|href)=")((?:\.\.\/)*|\/)((?:css|js|assets\/models)\/[\w.-]+\.(?:css|js))(?:\?v=[0-9a-f]+)?"/g;
+function stamp(html, page) {
+  return html.replace(OWN_ASSET, (m, attr, pre, rel) => {
+    const f = pre === '/' ? path.join(root, rel) : path.join(root, path.dirname(page), pre, rel);
+    if (!fs.existsSync(f)) { console.error('missing file: ' + rel + ' (' + page + ')'); process.exit(1); }
+    return attr + pre + rel + '?v=' + crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex').slice(0, 8) + '"';
+  });
+}
+
 function main() {
   // fail early, naming the missing path
   PROJECTS.forEach(p => [p.pdf, p.qr].concat(p.figures.map(f => f.src)).filter(Boolean).forEach(f => {
     if (!fs.existsSync(path.join(root, f))) { console.error('missing file: ' + f + ' (' + p.slug + ')'); process.exit(1); }
   }));
   const out = render(), check = process.argv.includes('--check'), stale = [];
+  Object.keys(out).filter(k => k.endsWith('.html')).forEach(k => { out[k] = stamp(out[k], k); });
+  HAND_PAGES.forEach(k => { out[k] = stamp(fs.readFileSync(path.join(root, k), 'utf8'), k); });   // hand-written: only the stamps change
   Object.keys(out).forEach(k => {
     const f = path.join(root, k);
     if (check) { if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== out[k]) stale.push(k); }
@@ -182,4 +197,4 @@ function main() {
 }
 
 if (require.main === module) main();
-else module.exports = { render, layout, topRight, DEMOS };
+else module.exports = { render, layout, topRight, stamp, DEMOS };

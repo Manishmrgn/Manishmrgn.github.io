@@ -971,7 +971,7 @@ def split_checks(browser):
 
 
 DEMO_PAGES = [("golf", "gradient golf", "#golf-canvas"), ("dog-lab", "dog lab", "#dog-canvas"), ("sfm", "sfm in a box", "#sfm-canvas")]   # demos/<name>.html, in card order
-DEMO_SCRIPT_RE = r"/(brain|dog|sfm-core|sfm|golf-core|golf|split|lucky-cat|temple|snack-machine|golf-props)\.js$"
+DEMO_SCRIPT_RE = r"/(brain|dog|sfm-core|sfm|golf-core|golf|split|lucky-cat|temple|snack-machine|golf-props)\.js(\?v=[0-9a-f]+)?$"
 DEMO_SECTIONS = ["the idea", "what you see", "try this", "why I built it"]
 DEMO_FIT_JS = """() => {
   const de = document.documentElement, r = s => document.querySelector(s).getBoundingClientRect(), f = r('.foot');
@@ -1212,12 +1212,12 @@ def main():
         golf_checks(browser)
 
         # the scene models are optional: no snack machine -> the temple; neither temple nor cat nor snack -> a message in the panel, no broken canvas
-        page = open_page(browser, DESKTOP_VIEWPORT, block="**/models/snack-machine.js")
+        page = open_page(browser, DESKTOP_VIEWPORT, block="**/models/snack-machine.js*")
         thrown = [e for e in page.errors if "ERR_FAILED" not in e]
         check("sfm: without the snack machine model the temple is the default", page.get_attribute("#sfm", "data-object") == "temple"
               and page.get_attribute("#sfm-obj-snack", "hidden") is not None and not thrown, f"{page.get_attribute('#sfm', 'data-object')!r}, {thrown}")
         page.close()
-        page = open_page(browser, DESKTOP_VIEWPORT, block="**/models/*.js")
+        page = open_page(browser, DESKTOP_VIEWPORT, block="**/models/*.js*")
         thrown = [e for e in page.errors if "ERR_FAILED" not in e]
         page.click("#tab-sfm")
         check("sfm: without any model a message replaces the widget", not page.evaluate("document.getElementById('sfm').classList.contains('js-ready')")
