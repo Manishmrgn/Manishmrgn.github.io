@@ -587,9 +587,13 @@ def project_checks(browser):
     page = open_page(browser, MOBILE_VIEWPORT)
     ph = page.evaluate("""(() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = s => getComputedStyle(document.querySelector(s)).display !== 'none';
       return { demos: v('.showcases'), introAboveWork: r('.intro').bottom <= r('.work').top, list: v('#project-list'),
-               emblemOk: r('#emblem').height >= 120, oneScreen: document.documentElement.scrollHeight <= innerHeight, intro2: v('.intro p:nth-child(2)'), point: v('.point'), preview: v('.preview'), dots: document.querySelectorAll('#preview-dots .dot').length, hint: v('.preview-hint'), titleAboveEmblem: r('.preview-title').bottom <= r('#emblem').top, crop: v('.crop') }; })()""")
+               emblemOk: r('#emblem').height >= 120, oneScreen: document.documentElement.scrollHeight <= innerHeight, intro2: v('.intro p:nth-child(2)'), point: v('.point'), preview: v('.preview'), dots: document.querySelectorAll('#preview-dots .dot').length, hint: v('.preview-hint'), titleAboveEmblem: r('.preview-title').bottom <= r('#emblem').top, dotsBelowEmblem: r('#preview-dots').top >= r('#emblem').bottom, crop: v('.crop') }; })()""")
     check("home at 390px: one screen, no scrolling: who, keys, links, the first intro line, then the projects (emblem, label, swipe; no list); no demos, no crop marks",
-          ph == {"demos": False, "introAboveWork": True, "list": False, "emblemOk": True, "oneScreen": True, "intro2": False, "point": False, "preview": True, "dots": 6, "hint": True, "titleAboveEmblem": True, "crop": False}, str(ph))
+          ph == {"demos": False, "introAboveWork": True, "list": False, "emblemOk": True, "oneScreen": True, "intro2": False, "point": False, "preview": True, "dots": 6, "hint": True, "titleAboveEmblem": True, "dotsBelowEmblem": True, "crop": False}, str(ph))
+    page.close()
+    page = open_page(browser, (390, 664))   # a real phone's visible height, with the browser's bars
+    sh = page.evaluate("(() => { const e = document.getElementById('emblem').getBoundingClientRect(), d = document.getElementById('preview-dots').getBoundingClientRect(); return [document.documentElement.scrollHeight <= innerHeight, d.top >= e.bottom, e.height >= 100]; })()")
+    check("phone, short visible height (390x664): still one screen, the dots below the emblem, not under it", sh == [True, True, True], str(sh))
     page.close()
     ctx = browser.new_context(viewport={"width": MOBILE_VIEWPORT[0], "height": MOBILE_VIEWPORT[1]}, has_touch=True)
     page = ctx.new_page()

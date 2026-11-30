@@ -689,15 +689,15 @@ html.no-fit .stage { padding-bottom: 14px; }
   body.home .intro p + p { display: none; }   /* just "Hi, I'm Manish. I teach computers to see in 3D.": the header already says the rest */
   body.home .work { display: flex; flex-direction: column; min-height: 0; }
   body.home .work h2 { margin-bottom: 2px; }
-  body.home .work .work-body { flex: 1; min-height: 0; }
+  body.home .work .work-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   body.home .work .preview { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(110px, 1fr) auto auto;
     grid-template-areas: "t t" "d d" "e e" "dots dots" "hint go"; column-gap: 10px; margin: 0; }
   body.home .work .preview-label { display: contents; }
   body.home .work .preview-title { grid-area: t; font-size: 17px; line-height: 1.25; margin: 0; min-height: 0; }
   body.home .work .preview-desc { grid-area: d; font-size: 14px; line-height: 1.4; -webkit-line-clamp: 2; margin-top: 2px; min-height: 0; }
-  body.home .work .preview .emblem { grid-area: e; order: 0; width: 100%; height: 100%; min-height: 110px; }
+  body.home .work .preview .emblem { grid-area: e; order: 0; width: 100%; height: 100%; min-height: 0; contain: size; }   /* contain: its drawing size never pushes the slot (it overlapped the dots on real phones) */
   body.home .work .preview-tags, body.home .work .preview-step { display: none; }
-  body.home .work .preview-dots { grid-area: dots; display: flex; justify-content: center; gap: 2px; }
+  body.home .work .preview-dots { grid-area: dots; display: flex; justify-content: center; gap: 2px; margin-top: 6px; }
   body.home .work .dot { width: 22px; height: 22px; display: grid; place-items: center; }   /* the tap area round each dot */
   body.home .work .dot::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: var(--ink-4); transition: width .25s, background .25s; }
   body.home .work .dot[aria-current="true"]::before { width: 16px; background: var(--ink); }
