@@ -606,6 +606,7 @@ def project_checks(browser):
     ph2 = page.evaluate("(() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = s => getComputedStyle(document.querySelector(s)).display !== 'none'; return { pic: v('.brand-me'), avail: v('.brand-avail'), email: getComputedStyle(document.querySelector('#link-email'), '::after').content, resultsFirst: r('.proj-results').top < r('.proj-mypart').top && r('.proj-mypart').top < r('.proj-grid > section').top, pos: document.querySelector('.proj-pos').textContent }; })()")
     check("phone project page: the same header as home (picture, availability, \"email\"), results then my part before the rest, \"n of N\"",
           ph2 == {"pic": True, "avail": True, "email": '"email"', "resultsFirst": True, "pos": f" · 1 of {len(PROJECT_SLUGS)}"}, str(ph2))
+    check("project page: the result numbers are plain text, nothing rolls", page.evaluate("document.querySelectorAll('.proj-results .reel').length") == 0)
     pe = page.evaluate("getComputedStyle(document.querySelector('.proj-emblem')).display")
     check("phone project page: no emblem, it starts with the title", pe == "none", str(pe))
     page.close()
@@ -1231,8 +1232,8 @@ def main():
         check("the ink slides to the tab you pick", page.evaluate(INK_JS) and page.get_attribute("#tab-golf", "aria-selected") == "true")
         page.wait_for_timeout(1200)
         ck = page.evaluate("(() => { const c = document.querySelector('#clock'), r = [...c.querySelectorAll('.reel')]; return { text: c.querySelector('.sr-only').textContent, hidden: c.querySelector('.ticker').getAttribute('aria-hidden'), shown: r.map(e => { const t = new DOMMatrix(getComputedStyle(e.querySelector('.reel-strip')).transform).m42; return String(Math.round(-t / e.getBoundingClientRect().height)); }).join('') }; })()")
-        check("the clock's digits are reels that roll to the time (and the time is text for screen readers)", __import__("re").fullmatch(r"\d{1,2}:\d\d:\d\d [ap]m", ck["text"]) is not None
-              and ck["hidden"] == "true" and ck["shown"][:-2] == __import__("re").sub(r"\D", "", ck["text"])[:-2], str(ck))
+        check("the clock shows hours and minutes (no seconds) on reels (and the time is text for screen readers)", __import__("re").fullmatch(r"\d{1,2}:\d\d [ap]m", ck["text"]) is not None
+              and ck["hidden"] == "true" and ck["shown"] == __import__("re").sub(r"\D", "", ck["text"]), str(ck))
         page.close()
         page = open_page(browser, DESKTOP_VIEWPORT)
         page.goto(SITE_INDEX.as_uri() + "#dog-lab")

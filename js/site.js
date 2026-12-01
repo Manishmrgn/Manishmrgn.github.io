@@ -213,11 +213,12 @@
   PROJECTS.slice(0, HOME_PROJECTS).forEach(function (p, k) { if (p.slug === cameFrom) back = k; });
   if (list && PROJECTS.length) show(Math.max(back, 0), back >= 0);
 
-  // footer clock: each digit is a reel of 0-9 that rolls to its value, a few ms after the one before it (like beui.dev's number
-  // ticker); the reels roll in from 0 when the page opens. The time is also plain text for screen readers.
+  // footer clock, hours and minutes: each digit is a reel of 0-9 that rolls to its value (like beui.dev's number ticker): in from 0 when
+  // a page opens, then the digits that change when the minute turns. The only rolling numbers on the site (project numbers stay
+  // plain). The time is also plain text for screen readers.
   var clock = $('clock');
-  var fmt = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit', second: '2-digit' });
-  // a reel: a hidden digit holds the width and baseline, a 0-9 strip rolls over it in a clipped window (also used by js/reveal.js)
+  var fmt = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' });
+  // a reel: a hidden digit holds the width and baseline, a 0-9 strip rolls over it in a clipped window
   window.Reels = {
     make: function () {
       var reel = document.createElement('span'), hold = document.createElement('span'), win = document.createElement('span'), strip = document.createElement('span');
@@ -253,7 +254,7 @@
     ticker = document.createElement('span'); ticker.className = 'ticker'; ticker.setAttribute('aria-hidden', 'true');
     clock.appendChild(clockText); clock.appendChild(ticker);
     tick();
-    setInterval(tick, 1000);
+    setInterval(tick, 5000);
     document.addEventListener('visibilitychange', tick);   // catch up the moment the tab is visible again
   }
 

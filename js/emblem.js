@@ -283,7 +283,9 @@
     var ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), W = 0, H = 0, u = 0, spr = null, sprites = {}, water = 0;
     function sp(col) { return sprites[col] || (sprites[col] = sprite(u, dpr, col)); }
     var pts = [], order = [], slug = null, t0 = 0, settleAt = 0, drops = [], rings = [], mx = -999, my = -999, tilt = { x: 0, tx: 0 }, cvx = 0, cvy = 0, stir = 0;
-    var raf = 0, onScreen = true, focused = document.hasFocus ? document.hasFocus() : true, lastT = 0, baked = false;
+    // focused starts true, like the demos: asking document.hasFocus() at load often says no on a first visit (opened from a link,
+    // the address bar still focused, phones), which froze the emblem until a reload. Only a real blur pauses it.
+    var raf = 0, onScreen = true, focused = true, lastT = 0, baked = false;
     var shapeCv = document.createElement('canvas'), reflCv = document.createElement('canvas'), sctx = shapeCv.getContext('2d'), rctx = reflCv.getContext('2d');
     for (var i = 0; i < MAX; i++) pts.push({ x: 0, y: 40, z: 0, sx: 0, sy: 40, sz: 0, tx: 0, ty: 0, tz: 0, d: 0, ox: 0, oy: 0, vx: 0, vy: 0, on: false, was: false, px: 0, py: 0, vis: false });
 
@@ -434,6 +436,7 @@
       document.addEventListener('visibilitychange', start);
       window.addEventListener('focus', function () { focused = true; lastT = 0; start(); });
       window.addEventListener('blur', function () { focused = false; });
+      window.addEventListener('pageshow', function (e) { if (e.persisted) { focused = true; lastT = 0; start(); } });   // back to a page the browser kept (Back button)
       cv.addEventListener('pointermove', function (e) {
         var r = cv.getBoundingClientRect(), nx = e.clientX - r.left, ny = e.clientY - r.top;
         if (mx > -999) { cvx += (nx - mx) * 0.5; cvy += (ny - my) * 0.5; }   // how fast and which way the cursor moves

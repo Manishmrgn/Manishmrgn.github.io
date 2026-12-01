@@ -65,7 +65,8 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
 - Rebuilt in plain JS/CSS (no React): sliding ink on the demo tabs and on home/projects/demos (from the key you left); every key (home/projects/demos, expand, the tabs) dips when
   pressed; the role line under the name decodes in once per visit (green while scrambling, 1.8s; 0.7s was too fast for Manish).
   A dot-matrix footer clock was tried and dropped (he didn't like it); instead the clock's digits are slot-machine reels
-  (like beui.dev's number ticker, which he picked), the time also in an sr-only span. All off under prefers-reduced-motion. Kept out on purpose: glowing/rainbow buttons,
+  (like beui.dev's number ticker, which he picked), hours and minutes only (seconds dropped), rolling in on load and when the minute
+  turns: the ONLY rolling numbers on the site (his ask); the time is also in an sr-only span. All off under prefers-reduced-motion. Kept out on purpose: glowing/rainbow buttons,
   starfield/blob/matrix-rain backgrounds, intro loaders, cursor followers.
 
 ## Voxel emblems and motion between pages (2026-11-30, after bricelab.dev which Manish loves)
@@ -92,10 +93,11 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
   was tried and dropped); jacaranda = purple umbrella canopy, forking dark trunk, petals. Hovering a row rains the
   cubes into the next shape (the old shape pours down into the water first, as on bricelab, never just vanishes); no rain otherwise (the constant trickle and the pour at the water were removed at his ask); the cursor interaction is OFF for now (`STIR = false` in js/emblem.js; he didn't like it). When on: the cursor drags the cubes it passes along its path (by cursor velocity), lit, then they flow home; keep stirring and their pull home weakens (`stir`), so circling sweeps the shape into a ring that rebuilds once
   the cursor stops (checked against bricelab frame by frame; a push-aside hole was rejected);
-  the shape leans a little toward the cursor. Still drawing under prefers-reduced-motion; the loop stops when off screen or hidden.
+  the shape leans a little toward the cursor. Still drawing under prefers-reduced-motion; the loop stops when off screen or hidden. It
+  starts as focused (like the demos): checking document.hasFocus() at load froze it on first visits until a reload.
 - Page changes use cross-document View Transitions (`@view-transition`, css): a short crossfade, and the emblem flies from home into
   the project page header (same `view-transition-name: emblem`). Back on home it opens on the project you came from (referrer).
-- Project pages (js/reveal.js): blocks fade in as they scroll into view (no slide: moving content felt like the page shifting); numbers in "results" roll on reels like the clock (window.Reels).
+- Project pages (js/reveal.js): blocks fade in as they scroll into view (no slide: moving content felt like the page shifting); numbers stay plain (they used to roll on reels; he didn't want every number animating).
 
 ## Still open
 
