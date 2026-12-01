@@ -254,7 +254,7 @@ test('each demo page: header copy, title, description, canonical, og tags with i
     const re = /\b(?:href|src)="([^"]*)"/g; let m;
     while ((m = re.exec(h))) if (!/^([a-z]+:|#|\/\/)/i.test(m[1])) assert.ok(fs.existsSync(path.join(root, 'demos', m[1].split(/[?#]/)[0])), f + ' -> ' + m[1]);
   });
-  assert.ok(read('demos/sfm.html').includes('<a href="../projects/raster.html">related project: True-scale 3D from drones →</a>'), 'sfm raster link');
+  assert.ok(read('demos/sfm.html').includes('<a href="../projects/raster.html">related project: RASTER, true-scale 3D reconstruction →</a>'), 'sfm raster link');
 });
 
 test('each demo page loads only its own demo scripts', () => {

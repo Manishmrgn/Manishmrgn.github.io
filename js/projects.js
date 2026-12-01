@@ -9,7 +9,7 @@
 
   // ═══════════════════════════ DATA — edit here ═══════════════════════════
   var PROJECTS = [
-    { slug: 'raster', title: 'True-scale 3D from drones', short: 'True-scale 3D', year: 2024,
+    { slug: 'raster', title: 'RASTER: true-scale 3D reconstruction', short: 'RASTER', year: 2024,
       role: 'research intern (capstone) · IISc AIRL',
       myPart: 'marker detection with YOLOv8 + cv2.aruco and the point-cloud background subtraction',
       oneLiner: 'Marker detection and 3D cleanup that give drone reconstructions real-world scale.',
@@ -39,7 +39,7 @@
         { src: 'assets/projects/raster/clouds.jpg', alt: 'two point clouds of a skull model in orange: the left one still has stray points scattered around it, the right one is clean', caption: 'background subtraction: stray points left over (left) vs cleaned out (right)' }
       ] },
 
-    { slug: 'debris', title: 'Beach trash from the air', short: 'Beach trash', year: 2024,
+    { slug: 'debris', title: 'UAV coastal debris detection', short: 'Debris detection', year: 2024,
       role: 'student researcher · VIT',
       myPart: 'the YOLOv8 benchmark: five variants with and without a Wise-IoU loss, plus the hyperparameter tuning and augmentation',
       oneLiner: 'Spotting coastal debris in drone images with YOLOv8 and Wise-IoU.',

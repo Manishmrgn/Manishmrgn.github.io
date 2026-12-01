@@ -518,7 +518,7 @@ def project_checks(browser):
     pv = page.evaluate("(() => { const c = document.querySelector('#emblem'), r = c.getBoundingClientRect(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let ink = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) ink++; return [c.dataset.slug, Math.round(r.width), Math.round(r.height), ink]; })()")
     check("home: the preview draws the first project's voxel emblem", pv[0] == PROJECT_SLUGS[0] and pv[1] >= 150 and pv[2] >= 100 and pv[3] > 500, str(pv))
     tabs = page.eval_on_selector_all("#preview-tabs .ptab", "els => els.map(e => e.textContent)")
-    check("home carousel: a named tab per project, the list itself only for screen readers", len(tabs) == 6 and tabs[0] == "True-scale 3D"
+    check("home carousel: a named tab per project, the list itself only for screen readers", len(tabs) == 6 and tabs[0] == "RASTER"
           and page.evaluate("document.getElementById('project-list').clientHeight <= 1"), str(tabs))
     page.click("#preview-tabs .ptab:nth-child(2)")
     page.wait_for_timeout(200)
@@ -937,7 +937,7 @@ def demos_checks(browser):
                       and page.evaluate("[...document.querySelectorAll('.demo-text section p')].every(p => p.textContent.length > 40)"), str(heads))
                 rel = page.eval_on_selector_all(".demo-text a", "els => els.map(a => [a.textContent, a.getAttribute('href')])")
                 check(f"demo page {name}: " + ("links its project (raster)" if name == "sfm" else "no project link"),
-                      rel == ([["related project: True-scale 3D from drones →", "../projects/raster.html"]] if name == "sfm" else []), str(rel))
+                      rel == ([["related project: RASTER, true-scale 3D reconstruction →", "../projects/raster.html"]] if name == "sfm" else []), str(rel))
                 check(f"demo page {name}: no tabs, no split, no expand", page.locator("#showcase-tabs, #split, #split-toggle, [role=tabpanel]").count() == 0)
                 scripts = page.eval_on_selector_all("script[src]", "els => els.map(e => e.getAttribute('src'))")
                 others = [x for x in scripts if re.search(DEMO_SCRIPT_RE, x) and not any(k in x for k in {"golf": ["golf"], "dog-lab": ["brain", "dog"], "sfm": ["sfm", "lucky-cat", "temple", "snack-machine"]}[name])]
