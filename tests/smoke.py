@@ -1136,9 +1136,36 @@ def demos_checks(browser):
     page.close()
 
 
+
+IPHONES = ["iPhone 14", "iPhone SE", "iPhone SE (3rd gen)", "iPhone 15 Pro Max"]   # Safari's engine (WebKit), as these phones
+
+
+def iphone_checks(p):
+    """Phone home in WebKit, as real iPhones (their visible heights, with Safari's bars): one screen, nothing overlapping.
+    Skipped (with a note) if Playwright's WebKit isn't installed: uv run --with playwright python -m playwright install webkit"""
+    try:
+        wk = p.webkit.launch()
+    except Exception as e:
+        print("SKIP  iPhone (WebKit) checks: WebKit not installed (" + str(e).splitlines()[0][:80] + ")")
+        return
+    for name in [n for n in IPHONES if n in p.devices]:
+        ctx = wk.new_context(**p.devices[name])
+        page = ctx.new_page()
+        page.goto(SITE_INDEX.as_uri()); page.wait_for_timeout(SETTLE_MS)
+        for k in (0, 3):   # the drone, then the jacaranda (its petals reach lowest)
+            if k:
+                page.evaluate("document.querySelectorAll('#preview-dots .dot')[3].click()"); page.wait_for_timeout(SETTLE_MS)
+            r = page.evaluate("""(() => { const q = s => document.querySelector(s).getBoundingClientRect(), e = q('#emblem'), d = q('#preview-dots'), t = q('.preview-title'), f = q('.foot'), h = q('.preview-hint'), l = [...document.querySelectorAll('.top-links a')].map(a => Math.round(a.getBoundingClientRect().top));
+              return { oneScreen: document.documentElement.scrollHeight <= innerHeight, titleClear: t.bottom <= e.top + 1, dotsClear: d.top >= e.bottom - 1, footClear: h.bottom <= f.top + 1, linksOneRow: new Set(l).size === 1, emblemOk: e.height >= 60 }; })()""")
+            check(f"{name} (WebKit): phone home is one screen; title, emblem, dots, swipe line and footer don't overlap; links on one row ({['drone', 'jacaranda'][k > 0]})",
+                  all(r.values()), str(r))
+        ctx.close()
+    wk.close()
+
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=BROWSER_CHANNEL, headless=True, args=["--no-sandbox"])
+        iphone_checks(p)
 
         page = open_page(browser, DESKTOP_VIEWPORT)
         check("widget initialised (js-ready)", page.evaluate("document.getElementById('dog-lab').classList.contains('js-ready')"))

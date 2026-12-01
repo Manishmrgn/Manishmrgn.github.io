@@ -296,7 +296,7 @@
       [ctx, sctx, rctx].forEach(function (c) { c.setTransform(dpr, 0, 0, dpr, 0, 0); });
       water = Math.round(H * 0.8);
       var fit = parseFloat(getComputedStyle(cv).getPropertyValue('--fit')) || 0.86;   // --fit (css): the share of the width the shape may use
-      u = Math.max(1.2, Math.min((W * fit) / SPAN_W, (water * 0.9) / SPAN_H));
+      u = Math.max(0.4, Math.min((W * fit) / SPAN_W, (water * 0.9) / SPAN_H));   // small floor: on a tiny phone the shape shrinks rather than gets cut off
       sprites = {}; spr = sp('#1D9E75'); baked = false;
     }
     function show(s, instant) {

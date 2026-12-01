@@ -50,7 +50,9 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
 - Add a project: add an entry to `js/projects.js` (slug, title, year, role, myPart, oneLiner, tags, overview, figures, optional
   `with`, `pdf` + `pdfLabel`, `link` ({ href, label }) + `qr` (an svg of that link); its place in the list is its place on the site), put figures in `assets/projects/<slug>/`, give it a voxel shape in `SHAPES` (js/emblem.js), run `node tools/build.js` (it also deletes pages of removed projects), run the tests.
 - Add a showcase: its section on `index.html`, its own `demos/<name>.html` page, and a card on `demos.html` (see README, "Adding a showcase").
-- Tests: `node tests/{brain,sfm,golf,projects}.test.js` and `uv run --with playwright python tests/smoke.py`.
+- Tests: `node tests/{brain,sfm,golf,projects}.test.js` and `uv run --with playwright python tests/smoke.py`. The smoke run also checks
+  phone home in WebKit (Safari's engine) as iPhone 14 / SE / SE 3 / 15 Pro Max (needs `uv run --with playwright python -m playwright install webkit`;
+  skipped with a note otherwise). The iOS Simulator needs Xcode's first-launch setup done (not done as of 2026-11-30).
 
 ## Demos chooser (2026-11-24)
 
