@@ -550,7 +550,7 @@ def project_checks(browser):
       return { demos: !!document.querySelector('.showcases'), introAboveWork: r('.intro').bottom <= r('.work').top, list: document.getElementById('project-list').clientHeight > 1,
                emblemOk: r('#emblem').height >= 120, oneScreen: document.documentElement.scrollHeight <= innerHeight, intro2: v('.intro p:nth-child(2)'), point: v('.point'), preview: v('.preview'), dots: document.querySelectorAll('#preview-dots .dot').length, hint: v('.preview-hint'), titleAboveEmblem: r('.preview-title').bottom <= r('#emblem').top, dotsBelowEmblem: r('#preview-dots').top >= r('#emblem').bottom, crop: v('.crop') }; })()""")
     check("home at 390px: one screen, no scrolling: who, keys, links, the first intro line, then the projects (emblem, label, swipe; no list); no demos, no crop marks",
-          ph == {"demos": False, "introAboveWork": True, "list": False, "emblemOk": True, "oneScreen": True, "intro2": False, "point": False, "preview": True, "dots": 6, "hint": True, "titleAboveEmblem": True, "dotsBelowEmblem": True, "crop": False}, str(ph))
+          ph == {"demos": False, "introAboveWork": True, "list": False, "emblemOk": True, "oneScreen": True, "intro2": False, "point": False, "preview": True, "dots": 6, "hint": False, "titleAboveEmblem": True, "dotsBelowEmblem": True, "crop": False}, str(ph))
     page.close()
     page = open_page(browser, (390, 664), tab=None)   # a real phone's visible height, with the browser's bars
     sh = page.evaluate("(() => { const e = document.getElementById('emblem').getBoundingClientRect(), d = document.getElementById('preview-dots').getBoundingClientRect(); return [document.documentElement.scrollHeight <= innerHeight, d.top >= e.bottom, e.height >= 100]; })()")
@@ -645,6 +645,9 @@ def header_checks(browser):
                 check(label + ": every key and link is a 44px+ tap target", min(o["keyH"] + o["linkH"]) >= 44, str(o["keyH"] + o["linkH"]))
             else:
                 check(label + ": keys are ~32px tall", all(30 <= h <= 34 for h in o["keyH"]), str(o["keyH"]))
+            if size == MOBILE_VIEWPORT:
+                fw = page.evaluate("(() => { const w = document.querySelector('.foot-where'); return !w || w.getBoundingClientRect().width === 0; })()")
+                check(label + ": no place or clock in the phone footer", fw)
             check(label + ": footer has the clock, no v0.1, no links, no dangling ·", "santa clara" in o["footText"] and "v0.1" not in o["footText"]
                   and "github" not in o["footText"] and not o["footText"].endswith("·"), repr(o["footText"]))
             check(label + ": no console errors", not page.errors, "; ".join(page.errors))
@@ -859,10 +862,10 @@ def home_checks(browser):
     page.close(); ctx.close()
 
     page = open_page(browser, MOBILE_VIEWPORT)
-    sm = page.evaluate("(() => { const r = document.querySelector('#theme-toggle').getBoundingClientRect(), f = document.querySelector('.foot').getBoundingClientRect(); return { w: r.width, h: r.height, inFoot: !!document.querySelector('.foot #theme-toggle') && r.top >= f.top && r.bottom <= f.bottom + 1, inView: r.left >= 0 && r.right <= innerWidth }; })()")
-    check("theme: mobile switch is 40x20, in the footer", sm["w"] == 40 and sm["h"] == 20 and sm["inFoot"] and sm["inView"], str(sm))
-    page.click(sw); page.wait_for_timeout(CLICK_WAIT_MS)
-    check("theme: mobile toggles", th() == "dark" and chk() == "true")
+    sm = page.evaluate("(() => { const k = document.querySelector('.keys .theme-key'), r = k && k.getBoundingClientRect(), f = document.querySelector('#theme-toggle').getBoundingClientRect(); return { w: r && r.width, h: r && r.height, inView: !!r && r.left >= 0 && r.right <= innerWidth && r.top >= 0, footSwHidden: f.width === 0, label: k && k.getAttribute('aria-label') }; })()")
+    check("theme: on a phone a 44x44 sun / moon key ends the nav row (the footer switch hides)", sm == {"w": 44, "h": 44, "inView": True, "footSwHidden": True, "label": "switch to dark"}, str(sm))
+    page.click(".keys .theme-key"); page.wait_for_timeout(CLICK_WAIT_MS)
+    check("theme: the phone key toggles", th() == "dark" and chk() == "true" and page.get_attribute(".keys .theme-key", "aria-label") == "switch to light")
     page.close()
 
     page = browser.new_page(viewport={"width": 1280, "height": 800}); page.errors = []
@@ -1095,9 +1098,9 @@ def iphone_checks(p):
         for k in (0, 3):   # the drone, then the jacaranda (its petals reach lowest)
             if k:
                 page.evaluate("document.querySelectorAll('#preview-dots .dot')[3].click()"); page.wait_for_timeout(SETTLE_MS)
-            r = page.evaluate("""(() => { const q = s => document.querySelector(s).getBoundingClientRect(), e = q('#emblem'), d = q('#preview-dots'), t = q('.preview-title'), f = q('.foot'), h = q('.preview-hint'), l = [...document.querySelectorAll('.top-links a')].map(a => Math.round(a.getBoundingClientRect().top));
-              return { oneScreen: document.documentElement.scrollHeight <= innerHeight, titleClear: t.bottom <= e.top + 1, dotsClear: d.top >= e.bottom - 1, footClear: h.bottom <= f.top + 1, linksOneRow: new Set(l).size === 1, emblemOk: e.height >= 60 }; })()""")
-            check(f"{name} (WebKit): phone home is one screen; title, emblem, dots, swipe line and footer don't overlap; links on one row ({['drone', 'jacaranda'][k > 0]})",
+            r = page.evaluate("""(() => { const q = s => document.querySelector(s).getBoundingClientRect(), e = q('#emblem'), d = q('#preview-dots'), t = q('.preview-title'), g = q('#preview-go'), l = [...document.querySelectorAll('.top-links a')].map(a => { const r = a.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); });
+              return { oneScreen: document.documentElement.scrollHeight <= innerHeight, titleClear: t.bottom <= e.top + 1, dotsClear: d.top >= e.bottom - 1, goClear: g.top >= e.bottom - 1 && g.bottom <= innerHeight, noFoot: q('.foot').height === 0, linksOneRow: Math.max(...l) - Math.min(...l) <= 1, emblemOk: e.height >= 60 }; })()""")
+            check(f"{name} (WebKit): phone home is one screen; title, emblem, dots and 'view project' don't overlap; no footer; links on one row ({['drone', 'jacaranda'][k > 0]})",
                   all(r.values()), str(r))
         ctx.close()
     wk.close()

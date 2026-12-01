@@ -185,3 +185,10 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
   team photo (Pow Wow stop launch, with Prof. Kai Lukoff) is his own, metadata stripped.
 - Demo pages: before site.js decides whether a page fits one screen, it sends the demo 'showcase:fit' so the demo sizes itself for one
   screen first (else a demo sized for scrolling kept the page scrolling); each demo sets data-used-width and the text column sits beside it.
+
+## Phone pass (2026-12-01)
+- No cross-document crossfade under 600px (it ghosted two pages at different scroll spots on phones).
+- Phones: no footer on home (his ask: "even credits remove it"); other pages hide the place and clock. A sun / moon key (.theme-key,
+  made by js/theme.js) ends the nav row; resume is the one filled pill, github / linkedin / email are plain links.
+- Phone emblem: bigger (--fit .96, --water .93); the scene follows the finger while swiping; a tap dips it (.is-press) then opens the project.
+- RASTER's statue animation starts from the first photo once its shape lands (lifeT0; g.hold() while the statue builds), ~3.5s for the story.

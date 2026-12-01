@@ -351,8 +351,9 @@
     raster: function (c, t, g) {                                    // photos -> the statue's voxels build up from one side (unscaled, small) ->
       var T = 7.5, ph = frac(t / T) * T, a = ph > 6.9 ? (T - ph) / 0.6 : 1;   // it scales up to true size, and the marker glows: scale recovered
       var clamp = function (v) { return Math.max(0, Math.min(1, v)); }, out = function (v) { return 1 - Math.pow(1 - v, 3); };
-      var reveal = clamp(ph / 2.6), grow = out(clamp((ph - 3) / 1.1)), sc = 0.5 + 0.5 * grow;
+      var reveal = clamp(ph / 2), grow = out(clamp((ph - 2.3) / 1)), sc = 0.5 + 0.5 * grow;   // the whole story in ~3.5s: the carousel turns at 6s
       var bx = LIB.cx, bz = LIB.cz, im = libBake(g.u, g.dpr), B = g.P([bx, 0, bz]), ctx = g.ctx;
+      if (!im) { g.hold(); return; }                                // the statue isn't built yet: wait, then start from the first photo
       var L0 = im ? B[0] + im.x0 * sc : 0, T0 = im ? B[1] + im.y0 * sc : 0, Wd = im ? im.w * sc : 0, Ht = im ? im.h * sc : 0, edge = L0 + Wd * reveal;
       if (im && reveal > 0) {                                         // the statue, reconstructed so far: from her left side to her right
         g.hitRect(L0, T0, edge - L0, Ht);                    // the statue counts as the shape for clicks and hover (it's an image, not cubes)
@@ -360,9 +361,9 @@
         ctx.globalAlpha = a; ctx.drawImage(im.cv, L0, T0, Wd, Ht); ctx.restore(); ctx.globalAlpha = 1;
       }
       if (im && reveal > 0 && reveal < 1) { ctx.fillStyle = K.mint; ctx.globalAlpha = 0.8; ctx.fillRect(edge - 1, T0, 2, Ht); ctx.globalAlpha = 1; }   // the scan edge
-      if (ph < 2.7) { var f = frac(ph / 0.9); if (f < 0.12) c(RCAM.lens, K.paper, 3 * (1 - f / 0.12), 1 - f / 0.12); }   // the camera's flash, now and then
-      if (ph > 3.9 && ph < 6.9) {                               // a glow round the marker: the scale came from it
-        var gl = Math.min(1, (ph - 3.9) / 0.4) * (0.55 + 0.45 * Math.sin(t * 5));
+      if (ph < 2.1) { var f = frac(ph / 0.7); if (f < 0.12) c(RCAM.lens, K.paper, 3 * (1 - f / 0.12), 1 - f / 0.12); }   // the camera's flash, now and then
+      if (ph > 3.2 && ph < 6.9) {                               // a glow round the marker: the scale came from it
+        var gl = Math.min(1, (ph - 3.2) / 0.4) * (0.55 + 0.45 * Math.sin(t * 5));
         for (var k = 0; k <= 40; k++) {                        // a solid frame of voxels
           var e = -0.15 + k / 40 * (MK.s + 0.3), u0 = MK.u0 - 0.15, y0 = MK.y0 - 0.15, S = MK.s + 0.15, v = MK.v + 0.05;
           [libW(u0 + e, v, y0), libW(u0 + e, v, y0 + S + 0.15), libW(u0, v, y0 + e), libW(u0 + S + 0.15, v, y0 + e)].forEach(function (q) { c(q, K.green2, 1, gl); });
@@ -477,13 +478,14 @@
       if (!W || !H) return;
       [cv, shapeCv, reflCv].forEach(function (c) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); });
       [ctx, sctx, rctx].forEach(function (c) { c.setTransform(dpr, 0, 0, dpr, 0, 0); });
-      water = Math.round(H * 0.86);   // the shape fills more of its stage
+      water = Math.round(H * (parseFloat(getComputedStyle(cv).getPropertyValue('--water')) || 0.86));   // the water line (css --water: phones give the shape more of the stage, less reflection)
       u = fitU(slug ? shape(slug) : null);   // small floor: on a tiny phone the shape shrinks rather than gets cut off
       sprites = {}; spr = sp('#1D9E75'); baked = false;
     }
     // Switching project slides (2026-12-01; the voxel morph was dropped: he found it weird): the old project, as drawn, slides out and
     // the new one slides in from the side the visitor is heading to (dir: +1 = next, in from the right; -1 = previous, from the left).
     // The very first shape (nothing to slide from) rains in.
+    var lifeT0 = 0;                                            // when the current project's LIFE loop started (performance.now ms)
     var SLIDE_MS = 520, slideCv = document.createElement('canvas'), slideDir = 1, dragX = 0, dragging = false;   // a project change slides (his ask: the morph looked weird)
     // each shape as big as its stage allows (--fit, css: the share of the width it may use); before, every shape was sized for the
     // tallest one and the rest came out small
@@ -517,6 +519,8 @@
         last = Math.max(last, q.d);
       });
       settleAt = t0 + (slide ? SLIDE_MS : last + 650) + 60;
+      lifeT0 = settleAt;                                       // its LIFE starts from the top once the shape is in (it used to join mid-loop)
+      if (s === 'raster') (function warm() { if (!libVoxels()) setTimeout(warm, 20); })();   // build the statue now, so it is ready when the shape lands
       order = pts.map(function (q, k) { return k; }).sort(function (a, b) { var p = pts[a], q = pts[b]; return (p.tx + p.ty + p.tz) - (q.tx + q.ty + q.tz); });   // back to front, once per shape
       if (still || !running()) draw(performance.now()); else start();   // paused: still draw it once, so it is never empty
     }
@@ -622,14 +626,14 @@
       }
       lean(ctx, k, bob); ctx.drawImage(shapeCv, 0, 0, W, H);
       if (LIFE[slug] && !still) {                             // the project's own little animation, in the same lean
-        var sh = shape(slug), tsec = now / 1000;
+        var sh = shape(slug), tsec = Math.max(0, now - lifeT0) / 1000;
         lifeHit = null;
         LIFE[slug](function (U, col, size, a) {
           if (a <= 0) return;
           var x = U[0] * RES, y = U[1] * RES, z = U[2] * RES, S = sp(col), sz = size || 1;
           var px = cx + ((x - z) * C30 - sh.cx) * u, py = cy + (-y + (x + z) * 0.5 - sh.cy) * u;
           ctx.globalAlpha = Math.min(1, a); ctx.drawImage(S.c, px - S.w * sz / 2, py - S.hgt * sz / 2, S.w * sz, S.hgt * sz);
-        }, tsec, { ctx: ctx, u: u, dpr: dpr, hitRect: function (x, y, w, h) { lifeHit = [x, y, w, h]; }, P: function (U) {
+        }, tsec, { ctx: ctx, u: u, dpr: dpr, hold: function () { lifeT0 = now; }, hitRect: function (x, y, w, h) { lifeHit = [x, y, w, h]; }, P: function (U) {
           var x = U[0] * RES, y = U[1] * RES, z = U[2] * RES;
           return [cx + ((x - z) * C30 - sh.cx) * u, cy + (-y + (x + z) * 0.5 - sh.cy) * u];
         } });

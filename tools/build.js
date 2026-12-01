@@ -94,7 +94,7 @@ ${body}
     </main>
     <footer class="foot">
       ${GIZMO}
-      <p class="foot-line">santa clara · <time id="clock">--:--</time> ${THEME_SW}</p>
+      <p class="foot-line"><span class="foot-where">santa clara · <time id="clock">--:--</time></span> ${THEME_SW}</p>
     </footer>
   </div>
 </body>

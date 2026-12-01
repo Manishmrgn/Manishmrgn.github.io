@@ -202,15 +202,33 @@
     ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) { document.addEventListener(ev, stopAuto, { passive: true, capture: true }); });
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { previewSeen = es[0].isIntersecting; }).observe(preview);
   }
-  // phones: swipe the emblem (or its label) left for the next project, right for the previous one
+  // phones: swipe the emblem (or its label) left for the next project, right for the previous one. The scene follows the finger
+  // (emblem.drag) and carries on from there; a short swipe springs back. A tap on the shape dips it, then opens the project.
   if (preview && links.length) {
-    var sx = 0, sy = 0, swiping = false;
-    preview.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; swiping = true; }, { passive: true });
+    var sx = 0, sy = 0, swiping = false, sideways = false;
+    preview.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; swiping = true; sideways = false; }, { passive: true });
+    preview.addEventListener('touchmove', function (e) {
+      if (!swiping || !emblem) return;
+      var t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (!sideways && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) sideways = true;
+      if (sideways) emblem.drag(dx);
+    }, { passive: true });
     preview.addEventListener('touchend', function (e) {
       if (!swiping) return; swiping = false;
       var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { stopAuto(); step(dx < 0 ? 1 : -1); }
-    }, { passive: true });
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { stopAuto(); step(dx < 0 ? 1 : -1); return; }
+      if (emblem) emblem.drag(null);                          // short: spring back
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && emblem && $('preview-go') && emblem.hitClient(t.clientX, t.clientY)) {
+        e.preventDefault();                                   // (no ghost click)
+        var box = $('emblem').parentElement, go = $('preview-go').href;
+        box.classList.add('is-press');
+        if (navigator.vibrate) navigator.vibrate(8);
+        setTimeout(function () { box.classList.remove('is-press'); box.classList.add('is-hot'); }, 120);
+        setTimeout(function () { location.href = go; }, 260);
+      }
+    });
+    preview.addEventListener('touchcancel', function () { swiping = false; if (emblem) emblem.drag(null); }, { passive: true });
+    window.addEventListener('pageshow', function () { if (emblem) $('emblem').parentElement.classList.remove('is-hot', 'is-press'); });   // back from the project
   }
   if (list) list.addEventListener('keydown', function (e) {
     var d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;

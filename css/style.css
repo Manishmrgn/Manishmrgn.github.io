@@ -160,7 +160,15 @@ b { font-weight: inherit; }
   .masthead { flex-direction: column; align-items: stretch; gap: 14px; }
   .top-r { margin-left: 0; align-items: stretch; gap: 4px; }
   .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .keys:has(.theme-key) { grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; }
   .key { height: 44px; }
+  .keys .theme-key {
+    display: grid; place-items: center; height: 44px; padding: 0; color: var(--amber-left); background: var(--paper);
+    border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 1px 0 var(--line);
+  }
+  :root[data-theme="dark"] .keys .theme-key { color: var(--ink); }
+  .theme-key:active { transform: translateY(2px); box-shadow: none; }
+  .foot-where, .foot-line .theme-sw { display: none; }   /* no place and clock on a phone; the theme is the key up top */
   .top-links { display: flex; flex-wrap: wrap; column-gap: 18px; text-align: left; }
   .top-links a { display: inline-flex; align-items: center; min-height: 44px; }
   .top-links .sep { display: none; }
@@ -187,6 +195,9 @@ b { font-weight: inherit; }
 html:not([data-theme]) .theme-sw { display: none; }   /* no script, no switch */
 @media (prefers-reduced-motion: reduce) { .theme-sw .knob { transition: none; } }
 @media (max-width: 1099px) { .theme-sw { --w: 40px; --h: 20px; --k: 14px; } }
+.theme-key { display: none; }   /* phones: a one-tap sun / moon at the end of the nav row (made by js/theme.js); it shows the current theme */
+.theme-key .moon, :root[data-theme="dark"] .theme-key .sun { display: none; }
+:root[data-theme="dark"] .theme-key .moon { display: block; }
 
 
 /* ───────── generated pages: projects/*.html, projects/index.html ───────── */
@@ -588,7 +599,7 @@ html.no-fit .stage { padding-bottom: 14px; }
 }
 
 /* ───────── motion between and within pages ───────── */
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (min-width: 600px) {   /* not on phones: there the crossfade ghosted two pages at different scroll spots */
   @view-transition { navigation: auto; }   /* same-site page changes crossfade; the emblem flies from home into the project page */
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
   ::view-transition-group(emblem) { animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); }
@@ -611,9 +622,10 @@ html.no-fit .stage { padding-bottom: 14px; }
   .brand-avail > span { display: block; }
   .avail span:last-child, .brand-avail > span:last-child { color: var(--accent-text); }
   .top-r { gap: 8px; flex-direction: column-reverse; }   /* links (resume first) above the keys */
-  .top-links { gap: 6px; column-gap: 6px; }
-  .top-links a { min-height: 44px; padding: 0 11px; border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 1px 0 var(--line); font-size: 13px; color: var(--ink-2); text-decoration: none; }
-  .top-links .resume { background: var(--ink); color: var(--paper); border-color: var(--ink); text-decoration: none; }
+  /* one quiet row (his ask: eight boxed buttons looked heavy): resume is the one filled button, the rest are plain links */
+  .top-links { flex-wrap: nowrap; align-items: center; gap: 0; column-gap: 0; }
+  .top-links a { min-height: 44px; padding: 0 9px; font-size: 13px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--ink-4); text-underline-offset: 4px; }
+  .top-links .resume { min-height: 44px; padding: 0 16px; margin-right: 6px; border-radius: 22px; background: var(--ink); color: var(--paper); text-decoration: none; }
   .top-links #link-email { flex-basis: auto; margin-top: 0; font-size: 0; }      /* "email": the address itself is too long for the row */
   .top-links #link-email::after { content: "email"; font-size: 13px; }
 
@@ -626,26 +638,26 @@ html.no-fit .stage { padding-bottom: 14px; }
   body.home .work { display: flex; flex-direction: column; min-height: 0; }
   body.home .work h2 { margin-bottom: 2px; }
   body.home .work .work-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  body.home .work .preview { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(70px, 1fr) auto auto;
-    grid-template-areas: "t t" "d d" "e e" "dots dots" "hint go"; column-gap: 10px; margin: 0; text-align: left; justify-items: stretch; }
+  body.home .work .preview { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(70px, 1fr) auto;
+    grid-template-areas: "t t" "d d" "e e" "dots go";   /* no "swipe" hint: the scene follows the finger, so the swipe shows itself */ column-gap: 10px; margin: 0; text-align: left; justify-items: stretch; }
   body.home .work .preview-label { display: contents; }
   body.home .work .preview-title { grid-area: t; font-size: 17px; line-height: 1.25; margin: 0; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.home .work .preview-desc { grid-area: d; font-size: 14px; line-height: 1.4; -webkit-line-clamp: 2; margin-top: 2px; height: 2.8em; }   /* fixed: the scene and dots don't jump */
   body.home .work .stage-box { grid-area: e; position: relative; min-height: 0; }
-  body.home .work .stage-box .emblem { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; contain: size; touch-action: pan-y; }   /* never pushes its slot (it overlapped the dots on real phones); vertical drags still scroll the page */
+  body.home .work .stage-box .emblem { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; contain: size; touch-action: pan-y; --fit: .96; --water: .93; }   /* never pushes its slot (it overlapped the dots on real phones); vertical drags still scroll the page */
   body.home .stage-arrow { width: 40px; height: 40px; top: 50%; }
   body.home .stage-arrow svg { width: 10px; height: 16px; }
   body.home #preview-prev.stage-arrow { left: 0; } body.home #preview-next.stage-arrow { right: 0; }
   body.home .work .preview-meta { display: contents; }
   body.home .work .preview-tags { display: none; }
-  body.home .work .preview-dots { grid-area: dots; display: flex; justify-content: center; gap: 2px; margin-top: 6px; }
+  body.home .work .preview-dots { grid-area: dots; display: flex; justify-content: flex-start; align-self: center; gap: 0; margin: 0 0 0 -3px; }
   body.home .work .dot { width: 22px; height: 22px; display: grid; place-items: center; }   /* the tap area round each dot */
   body.home .work .dot::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: var(--ink-4); transition: width var(--ui), background-color var(--ui); }
   body.home .work .dot[aria-current="true"]::before { width: 16px; background: var(--ink); }
-  body.home .work .preview-hint { grid-area: hint; display: block; align-self: center; font: 12px/1.6 var(--mono); color: var(--ink-3); }
+  body.home .work .preview-hint { display: none; }
   body.home .work .preview-go { grid-area: go; display: inline-flex; align-items: center; min-height: 40px; margin: 0; font: 13px/1.6 var(--mono); color: var(--accent-text); }
   body.home .work .project-list { display: none; }   /* no list on a phone: swipe (or the dots); "all 8 →" has the full list */
-  body.home .foot { padding-top: 6px; font-size: 11px; }
+  body.home .foot { display: none; }   /* (his ask) no footer on phone home: the space goes to the projects. Credits stay on the demo pages, where the CC BY models are */
   body.home .gizmo { display: none; }
 
   /* short or narrow phones (an iPhone SE): tighter header, the one-liner goes, the emblem shrinks; nothing overlaps */
@@ -657,14 +669,13 @@ html.no-fit .stage { padding-bottom: 14px; }
     body.home .work .preview-desc { display: none; }
   }
   @media (max-width: 400px) {   /* the links keep one row even before the web font loads (the fallback is wider) */
-    .top-links { flex-wrap: nowrap; justify-content: space-between; column-gap: 4px; }
-    .top-links a { padding: 0 8px; }
+    .top-links a { padding: 0 7px; }
   }
   @media (max-width: 359px) {
     .masthead h1, .brand-name { font-size: 20px; }
     .mast-id, .brand { gap: 10px; }
-    .top-links { flex-wrap: nowrap; justify-content: space-between; column-gap: 4px; }
-    .top-links a { padding: 0 7px; font-size: 12px; }
+    .top-links a { padding: 0 5px; font-size: 12px; }
+    .top-links .resume { padding: 0 11px; }
     .top-links #link-email::after { font-size: 12px; }
     .avail, .brand-avail { font-size: 10.5px; }
   }
@@ -708,6 +719,7 @@ html.no-fit .stage { padding-bottom: 14px; }
 /* over the shape on home: it grows a little and says "view project →", so it is plain the shape is the way in */
 .stage-box .emblem { transition: transform .35s cubic-bezier(.2, .8, .2, 1); transform-origin: 50% 42%; }
 .stage-box.is-hot .emblem { transform: scale(1.08); }
+.stage-box.is-press .emblem { transform: scale(.93); transition-duration: .12s; }   /* a tap on a phone: it dips, then opens */
 .stage-hint {
   position: absolute; left: 50%; top: 74%; transform: translate(-50%, 6px); z-index: 2; pointer-events: none; opacity: 0;
   padding: 3px 10px; border-radius: 12px; background: var(--ink); color: var(--paper); font: 11px/1.6 var(--mono); white-space: nowrap;
