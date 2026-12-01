@@ -10,7 +10,7 @@
   var PANE_MAX = 480, PANE_MIN = 220;   // each of the two panels is as wide as the column allows, between these (px); narrower than 2 × min they stack
   var PANE_GAP = 14;
   var FILL_PANE_MAX = 640, FILL_SLACK = 12;   // demos/sfm.html (data-fill): the panes may grow to this, while the page stays one screen with this many px free above the footer
-  var SPLIT_MQ = '(min-width: 1100px)';   // keep in step with css/style.css and js/split.js
+  var SPLIT_MQ = '(min-width: 1100px)';   // keep in step with css/style.css
   var TILE_AT_MAX = 29;            // iso px per voxel at PANE_MAX (a voxel is TILE wide, TILE/2 tall on screen); everything scales with the pane
   var SCENE_H_AT_MAX = 372;
   var ORIGIN_Y_AT_MAX = 246;       // screen y of the scene's centre on the ground
@@ -52,7 +52,7 @@
   var OBJECT_NAMES = { cat: 'lucky cat', temple: 'temple', snack: 'snack machine' };
   var SHADE = { top: 1, left: 0.82, right: 0.66 };   // face brightness for models with their own colours (hex), by face direction
   var CONTEXT = {
-    one: "one view can't tell depth. add another camera.",
+    one: "one view can't tell depth. click the scene for another camera, or press film it.",
     close: 'rotate it: two close cameras smear points in depth.',
     back: "spin the reconstruction: nobody saw the back, so it's empty.",
     scan: "that's a real scan now: more views, denser points.",
@@ -130,11 +130,11 @@
     return Math.floor((foot.getBoundingClientRect().top - c.top - below - FILL_SLACK) / SCENE_H_AT_MAX * PANE_MAX);
   }
   function fit() {
-    var avail = root.clientWidth || 2 * PANE_MAX + PANE_GAP;   // 0 while the tab is hidden
-    var side = avail >= 2 * PANE_MIN + PANE_GAP || (avail > 0 && window.matchMedia(SPLIT_MQ).matches);   // two-column desktop: never stack, just shrink (the column is resizable, js/split.js)
+    var avail = root.clientWidth || 2 * PANE_MAX + PANE_GAP;   // 0 before it is laid out
+    var side = avail >= 2 * PANE_MIN + PANE_GAP || (avail > 0 && window.matchMedia(SPLIT_MQ).matches);   // two-column desktop: never stack, just shrink
     var w = side ? Math.floor((avail - PANE_GAP - 2) / 2) : avail, k;   // -2: clientWidth rounds, a sub-pixel overshoot would wrap the panes
     var cap = PANE_MAX;
-    if (root.hasAttribute('data-fill') && side) {              // the demo's own page: no split, so grow to the column and the height left above the footer
+    if (root.hasAttribute('data-fill') && side) {              // the demo's own page: grow to the column and the height left above the footer
       cap = FILL_PANE_MAX;
       if (getComputedStyle(document.body).overflowY === 'hidden') cap = Math.min(cap, fillWidth());
     }
@@ -750,11 +750,18 @@
   });
   filmX.addEventListener('click', removeFilm);
 
-  $('sfm-add').addEventListener('click', function () {
+  // clicking the scene drops a camera on the ring at that side ("+ camera" is hidden from visitors; tests use it)
+  function addAt(az) {
     if (cams.length >= MAX_CAMS) return;
     begin();
-    addCam(widestGap(), NEW_CAM_EL * DEG);
+    addCam(az, NEW_CAM_EL * DEG);
     commit('cam ' + cams.length + ' added');
+  }
+  $('sfm-add').addEventListener('click', function () { addAt(widestGap()); });
+  canvas.addEventListener('click', function (e) {   // the ground under the click (z = 0), and its azimuth round the target
+    var r = canvas.getBoundingClientRect(), a = (e.clientX - r.left - OX) / (TILE / 2), b = (e.clientY - r.top - OY) / (TILE / 4);
+    var x = (a + b) / 2, y = (b - a) / 2, T = S.CONFIG.TARGET;
+    addAt(Math.atan2(y - T[1], x - T[0]));
   });
   $('sfm-film').addEventListener('click', startFilm);
   $('sfm-refine').addEventListener('click', refine);
@@ -797,16 +804,7 @@
   head0.addEventListener('focusout', function (e) { if (!head0.contains(e.relatedTarget)) helpOpen(false); });
 
   // ─────────────────────────────── show / hide ───────────────────────────────
-  // site.js tells a showcase when its tab is hidden or shown; hidden = no timers, no frames, state kept
-  root.addEventListener('showcase:hide', function () {
-    endFilm();                                               // shown is still true here, so the film's own log line lands; then stop
-    shown = false;
-    [refineTimer, teachTimer, ctxTimer].forEach(clearTimeout);
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (rraf) { cancelAnimationFrame(rraf); rraf = 0; }
-    clearTimeout(spinTimer);
-    updateSpin();
-  });
+  // site.js tells a demo's page to start ('showcase:show'); a hidden tab or off-screen demo pauses on its own (spinWanted())
   root.addEventListener('showcase:show', function () {
     shown = true;
     fit();

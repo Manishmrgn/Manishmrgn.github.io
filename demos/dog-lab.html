@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dog lab — Manishwaran Murugan</title>
-  <meta name="description" content="a dog learning to reach a bone by reinforcement learning, live in your browser. drop a block in its path and watch it relearn.">
+  <meta name="description" content="my dog learning to eat my homework, by reinforcement learning, live in your browser. one button walks you through it.">
   <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://manishwaranmurugan.com/demos/dog-lab.html">
   <meta name="theme-color" id="tc-light" content="#f5f4ef" media="(prefers-color-scheme: light)">
@@ -15,19 +15,19 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Manishwaran Murugan">
   <meta property="og:title" content="Dog lab — Manishwaran Murugan">
-  <meta property="og:description" content="a dog learning to reach a bone by reinforcement learning, live in your browser. drop a block in its path and watch it relearn.">
+  <meta property="og:description" content="my dog learning to eat my homework, by reinforcement learning, live in your browser. one button walks you through it.">
   <meta property="og:url" content="https://manishwaranmurugan.com/demos/dog-lab.html">
   <meta property="og:image" content="https://manishwaranmurugan.com/assets/demos/dog-lab.jpg">
-  <meta property="og:image:alt" content="An isometric voxel grid with a dog, a row of gaps like a river, and a bone on the far side; a dashed green line shows the dog's planned route round the gaps.">
+  <meta property="og:image:alt" content="My studio during a party, in isometric voxels: guests dancing on lit squares, a DJ at my decks, a sofa, a bed, abstract paintings and an SCU pennant; my dog weaves through to my homework on my desk, a dashed green line showing his plan.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Silkscreen&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=ab08e1e1">
+  <link rel="stylesheet" href="../css/style.css?v=f230c5f0">
   <script defer src="../js/theme.js?v=04064078"></script>
   <script defer src="../js/brain.js?v=819d13d0"></script>
-  <script defer src="../js/dog.js?v=9dd76cbd"></script>
-  <script defer src="../js/site.js?v=82dd6b22"></script>
+  <script defer src="../js/dog.js?v=7d2ae8d1"></script>
+  <script defer src="../js/site.js?v=24542e07"></script>
 </head>
 <body class="sub demo-body">
   <div class="page">
@@ -43,8 +43,8 @@
       <h1>dog lab</h1>
       <div class="demo-cols">
       <div class="demo-stage">
-      <section class="dog" id="dog-lab" aria-label="A dog learning to reach a bone by reinforcement learning" data-fill>
-        <p class="dog-fallback">A small voxel dog normally learns to find a bone here, live in your browser. It needs canvas and JavaScript to run.</p>
+      <section class="dog" id="dog-lab" aria-label="My dog learning, by reinforcement learning, to eat my homework" data-fill>
+        <p class="dog-fallback">A small voxel dog normally learns to find (and eat) my homework here, live in your browser. It needs canvas and JavaScript to run.</p>
 
         <div class="dog-live">
           <div class="dog-head" id="dog-head">
@@ -53,7 +53,7 @@
             <div class="rl-pop" id="rl-pop" tabindex="-1" hidden>
               <ul>
                 <li>the dog = the agent; the grid = its world</li>
-                <li>bone +1, gaps −1, each step costs a little = rewards</li>
+                <li>my homework +1, running into the dancers −1, each step costs a little = rewards</li>
                 <li>zoomies = exploring: random moves on purpose</li>
                 <li>the little brain = a tiny neural network guessing how good each move is</li>
                 <li>green tiles = where it thinks reward is · dashed line = its plan</li>
@@ -65,7 +65,7 @@
 
           <div class="dog-view">
             <canvas id="dog-canvas" tabindex="0" role="application" title="click a piece, then a tile · click the dog to pet it"
-              aria-label="Isometric 6 by 6 grid. A dog is learning to walk to a bone across a river. Arrow keys move the cursor, Enter places the selected piece, or pets the dog if it is on that tile."></canvas>
+              aria-label="Isometric 6 by 6 grid of my studio during a party. My dog is learning to walk to my homework on my desk, round groups of dancers and the furniture. Arrow keys move the cursor, Enter places the selected piece, or pets the dog if it is on that tile."></canvas>
 
             <div class="mini" tabindex="0" role="group" aria-label="The dog's neural network" aria-describedby="brain-tip">
               <canvas id="brain-canvas" width="110" height="80" role="img" aria-label="The dog's neural network: five input groups, a hidden layer, four moves."></canvas>
@@ -75,13 +75,13 @@
           </div>
 
           <div class="toolbox" role="toolbar" aria-label="Pieces">
-            <button type="button" data-tool="block" aria-pressed="true" title="block: bridges a gap, or walls off ground">block</button><span aria-hidden="true"> · </span><button type="button" data-tool="treat" aria-pressed="false" title="treat: +0.3, and it grows back 6 steps after it is eaten">treat</button><span aria-hidden="true"> · </span><button type="button" data-tool="ice" aria-pressed="false" title="ice: 35% chance to slide sideways when leaving it">ice</button><span aria-hidden="true"> · </span><button type="button" data-tool="mud" aria-pressed="false" title="mud: walkable, but stepping in costs an extra 0.08">mud</button><span aria-hidden="true"> · </span><button type="button" data-tool="bone" aria-pressed="false" title="small bone: ends the attempt for +0.4 (the big one pays +1). only one on the map">bone</button><span aria-hidden="true"> · </span><button type="button" data-tool="erase" aria-pressed="false" title="erase: remove a piece you placed">erase</button>
+            <button type="button" data-tool="block" aria-pressed="true" title="block: asks a dancer to step aside, or puts a plant on the floor">block</button><span aria-hidden="true"> · </span><button type="button" data-tool="treat" aria-pressed="false" title="treat: +0.3, and it grows back 6 steps after it is eaten">treat</button><span aria-hidden="true"> · </span><button type="button" data-tool="ice" aria-pressed="false" title="ice: 35% chance to slide sideways when leaving it">ice</button><span aria-hidden="true"> · </span><button type="button" data-tool="mud" aria-pressed="false" title="mud: walkable, but stepping in costs an extra 0.08">mud</button><span aria-hidden="true"> · </span><button type="button" data-tool="bone" aria-pressed="false" title="small bone: ends the attempt for +0.4 (the big one pays +1). only one on the map">bone</button><span aria-hidden="true"> · </span><button type="button" data-tool="erase" aria-pressed="false" title="erase: remove a piece you placed">erase</button>
             <button type="button" id="new-day" class="new-day" title="reset the map and the network's weights">↺ new day</button>
           </div>
 
           <p class="dog-stats" id="dog-stats">
-            <span title="episode: one run from the start until bone, gap or timeout">attempt <b id="stat-attempt">1</b></span> ·
-            <span title="successful episodes: runs that reached the bone">home <b id="stat-home">0</b></span> ·
+            <span title="episode: one run from the start until the homework, the dancers or timeout">attempt <b id="stat-attempt">1</b></span> ·
+            <span title="successful episodes: runs that reached my homework">home <b id="stat-home">0</b></span> ·
             <span title="epsilon: the chance each move is random exploration">zoomies <b id="stat-eps">90%</b></span> ·
             <span title="loss EMA: running average of the squared TD error">confusion <b id="stat-loss">.000</b></span>
           </p>
@@ -93,9 +93,9 @@
       </section>
       </div>
       <div class="demo-text">
-        <section><h2>the idea</h2><p>reinforcement learning is learning by trial and error. nobody shows the dog the way. it only gets points: the bone is good, falling into a gap is bad, and every step costs a little.</p></section>
+        <section><h2>the idea</h2><p>reinforcement learning is learning by trial and error. nobody shows the dog the way. it only gets points: my homework is good (for him), getting lost among the dancers is bad, and every step costs a little.</p></section>
         <section><h2>what you see</h2><p>at first it wanders at random ("zoomies" is how often it explores on purpose). every try updates a tiny neural network, the little brain on the right, that guesses how good each move is. green tiles are where it now expects a reward; the dashed line is its plan.</p></section>
-        <section><h2>try this</h2><p>drop a block in its path or move the bone, and watch it relearn. it all runs live in your browser; nothing is pre-trained.</p></section>
+        <section><h2>try this</h2><p>ask a dancer to step aside, or tempt him with treats, and watch him relearn. it all runs live in your browser; nothing is pre-trained.</p></section>
         <section><h2>why I built it</h2><p>I learned reinforcement learning this quarter in my AI course at Santa Clara with Dr. Tianxin Zhou, and enjoyed it enough to build this: a dog that learns from nothing but rewards.</p></section>
       </div>
       </div>

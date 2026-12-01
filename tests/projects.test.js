@@ -203,7 +203,7 @@ test('sitemap lists /, /projects/, /demos.html and every project page', () => {
 const { DEMOS } = require(path.join(root, 'tools', 'build.js'));
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const GOLF_SUMMARY = 'gradient descent played as voxel mini-golf. pick a learning rate and an optimizer, then sink the ball in as few steps as you can.';
-const DOG_SUMMARY = 'a dog learning to reach a bone by reinforcement learning, live in your browser. drop a block in its path and watch it relearn.';
+const DOG_SUMMARY = 'my dog learning to eat my homework, by reinforcement learning, live in your browser. one button walks you through it.';
 const SFM_SUMMARY = 'structure from motion, rebuilt from cameras you drag. move them around a voxel object and watch points appear in 3D.';
 // title, card summary (= meta description) and "why I built it" (verbatim, approved text)
 const DEMO_TEXT = {
@@ -292,7 +292,7 @@ test('pages link their own css/js with a content version; a changed file makes -
   fs.appendFileSync(path.join(d, 'js', 'golf.js'), '\n// edited\n');
   const r = build(d, '--check');
   assert.strictEqual(r.status, 1);
-  assert.ok(r.stderr.includes('demos/golf.html') && r.stderr.includes('index.html') && !r.stderr.includes('demos/sfm.html'), r.stderr);
+  assert.ok(r.stderr.includes('demos/golf.html') && !/^index\.html$/m.test(r.stderr) && !r.stderr.includes('demos/sfm.html'), r.stderr);   // home no longer loads the demos
   assert.strictEqual(build(d).status, 0);
   assert.strictEqual(build(d, '--check').status, 0);
   fs.rmSync(d, { recursive: true });

@@ -1,14 +1,16 @@
-/* site.js — showcase tabs, projects, hover previews, footer clock, cursor coordinates. Every page loads it; each part skips itself when its elements are missing. */
+/* site.js — nav-key ink, project carousel, demo-page fit, journey hover, footer clock, cursor coordinates. Every page loads it; each part skips itself when its elements are missing. */
 (function () {
   'use strict';
 
   // ═══════════════════════════ CONTENT — edit here ═══════════════════════════
   // resume, github, linkedin and email live in the page header (topRight() in tools/build.js; index.html, demos.html and demos/*.html carry a copy)
-  var HOME_PROJECTS = 6;                                 // rows on the home list (one screen at 1280x800); the rest are on projects/index.html
-  var TIME_ZONE = 'America/Los_Angeles';               // one screen when it fits; when it doesn't (e.g. 1024x768), html.no-fit lets the page scroll like a document
+  var HOME_PROJECTS = 6;                                 // projects in the home carousel's tabs (8 don't fit one screen at 1280x800; the link list is screen-reader only); the rest are on projects/index.html
+  var TIME_ZONE = 'America/Los_Angeles';                 // the footer clock's time zone
+
+  // one screen when it fits; when it doesn't (e.g. 1024x768), html.no-fit lets the page scroll like a document
   // instead of pinning the footer over the last rows. Measured in the pinned layout, after every size change.
-  // Home: .stage and its .showcases column. A demo's own page (demos/<name>.html): .demo-page, with the demo and its text as two columns.
-  var stage = document.querySelector('.stage, .demo-page'), cols = Array.prototype.slice.call(document.querySelectorAll('.stage .showcases, .demo-cols > *')),
+  // Home: .stage and its projects (.work; the demos moved off home, 2026-12-01). A demo's own page (demos/<name>.html): .demo-page, with the demo and its text as two columns.
+  var stage = document.querySelector('.stage, .demo-page'), cols = Array.prototype.slice.call(document.querySelectorAll('.stage .work, .stage .journey, .demo-cols > *')),
       foot = document.querySelector('.foot');
   // A demo's own page: the demo sizes itself to the one-screen layout before it is measured (else a demo sized for a scrolling page keeps
   // the page scrolling), then its column narrows to the demo's width so the text sits beside it, not across a gap.
@@ -19,13 +21,17 @@
     var w = Math.ceil(+demo.dataset.usedWidth || 0);
     if (w && getComputedStyle(demoCols).display === 'grid') demoCols.style.gridTemplateColumns = w + 'px minmax(16em, 34em)';
   }
+  if (demo && demoCols) {                                    // the demo's text waits (css: html.demo-wait) until the demo has sized its column, so it never jumps sideways
+    document.documentElement.classList.add('demo-wait');
+    setTimeout(function () { document.documentElement.classList.remove('demo-wait'); }, 2500);   // (a demo that never starts must not hide its page)
+  }
   function fit() {
     var d = document.documentElement;
     d.classList.remove('no-fit');
-    if (demo && demoCols) fitDemo();
+    if (demo && demoCols) { fitDemo(); if (demo.classList.contains('js-ready')) d.classList.remove('demo-wait'); }
     var f = foot.getBoundingClientRect().top + 1;
-    var over = cols.some(function (c) { return c.getBoundingClientRect().bottom > f; }) || (list && list.scrollHeight > list.clientHeight + 1);
-    d.classList.toggle('no-fit', over);
+    var over = !!(cols.some(function (c) { return c.getBoundingClientRect().bottom > f; }) || (list && list.clientHeight > 2 && list.scrollHeight > list.clientHeight + 1));   // (the list is hidden, for screen readers, beside the carousel)
+    d.classList.toggle('no-fit', over);   // (!! above: `list` is still undefined on the very first call, and toggle(x, undefined) flips the class instead of clearing it: the page flashed no-fit once at load)
   }
   if (stage && cols.length && foot && window.ResizeObserver) {
     var fitRaf = 0, ro = new ResizeObserver(function () {   // a frame later: never inside the observer's own layout pass
@@ -35,64 +41,11 @@
     fit();
   }
 
-  // footer clock
-
-  // showcase tabs: id = the tabpanel <section id> in index.html. See README, "Adding a showcase".
-  var SHOWCASES = [
-    { id: 'sfm', label: 'sfm in a box' },   // the first one is shown when the page opens
-    { id: 'dog-lab', label: 'dog lab' },
-    { id: 'golf', label: 'gradient golf' }
-  ];
-
   // ═══════════════════════════════════════════════════════════════════════════
 
   var $ = function (id) { return document.getElementById(id); };
 
-  // showcase tabs: one panel visible; the others get 'showcase:hide' so they stop running
-  var tabBar = $('showcase-tabs'), current = null;
-  var tabs = !tabBar ? [] : SHOWCASES.map(function (sc) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'tab'; b.id = 'tab-' + sc.id; b.textContent = sc.label;
-    b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', sc.id);
-    b.addEventListener('click', function () { select(sc.id, true); });
-    tabBar.appendChild(b);
-    $(sc.id).setAttribute('aria-labelledby', b.id);
-    return b;
-  });
-  function select(id, writeHash) {
-    if (id !== current) {
-      SHOWCASES.forEach(function (sc, i) {
-        var on = sc.id === id, panel = $(sc.id);
-        tabs[i].setAttribute('aria-selected', String(on));
-        tabs[i].tabIndex = on ? 0 : -1;
-        if (panel.hidden !== !on || current === null) {
-          panel.hidden = !on;
-          panel.dispatchEvent(new CustomEvent(on ? 'showcase:show' : 'showcase:hide'));
-        }
-      });
-      current = id;
-    }
-    if (writeHash) history.replaceState(null, '', '#' + id);
-  }
-  function fromHash() {
-    var id = location.hash.slice(1);
-    return SHOWCASES.some(function (sc) { return sc.id === id; }) ? id : null;
-  }
-  if (tabBar) tabBar.addEventListener('keydown', function (e) {
-    var i = tabs.indexOf(document.activeElement), n = tabs.length, to;
-    if (i < 0) return;
-    if (e.key === 'ArrowRight') to = (i + 1) % n;
-    else if (e.key === 'ArrowLeft') to = (i + n - 1) % n;
-    else if (e.key === 'Home') to = 0;
-    else if (e.key === 'End') to = n - 1;
-    else return;
-    e.preventDefault();
-    tabs[to].focus();
-    select(SHOWCASES[to].id, true);
-  });
-  if (tabBar) window.addEventListener('hashchange', function () { var id = fromHash(); if (id) select(id, false); });
-  if (tabBar) select(fromHash() || SHOWCASES[0].id, false);
-  // A row of keys whose selected ink is one piece that slides to the key you pick: the demo tabs, and the home / projects / demos
+  // A row of keys whose selected ink is one piece that slides to the key you pick: the home / projects / demos
   // keys (there the ink starts on the key you came from and slides to this page's). placeAt(key) moves it; animate after ready().
   function keyInk(row) {
     var ink = document.createElement('span');
@@ -105,15 +58,6 @@
       },
       ready: function () { ink.getBoundingClientRect(); row.classList.add('ink-ready'); }   // the placement so far is committed without motion
     };
-  }
-  if (tabBar) {
-    var tabInk = keyInk(tabBar), placeTab = function () { tabInk.placeAt($('tab-' + current)); };
-    placeTab();
-    tabs.forEach(function (b) { b.addEventListener('click', placeTab); });
-    tabBar.addEventListener('keydown', placeTab);
-    window.addEventListener('hashchange', placeTab);
-    if (window.ResizeObserver) new ResizeObserver(placeTab).observe(tabBar);   // tab widths change with the font and the touch padding
-    requestAnimationFrame(tabInk.ready);
   }
   var nav = document.querySelector('.keys'), navKeys = nav ? Array.prototype.slice.call(nav.querySelectorAll('.key')) : [],
       here = navKeys.filter(function (k) { return k.getAttribute('aria-current') === 'page'; })[0];
@@ -128,7 +72,7 @@
       if (k !== here) k.addEventListener('click', function () { try { sessionStorage.setItem('nav-from', navKeys.indexOf(here)); } catch (e) {} });
     });
   }
-  // a demo's own page has no tabs: its one showcase is simply shown (it starts its teaching lines and sizes itself on this)
+  // a demo's own page: its one demo is simply shown (it starts and sizes itself on this)
   Array.prototype.forEach.call(document.querySelectorAll('.demo-page section.dog'), function (panel) {
     panel.dispatchEvent(new CustomEvent('showcase:show'));
   });
@@ -141,9 +85,10 @@
   var links = !list ? [] : PROJECTS.slice(0, HOME_PROJECTS).map(function (p, i) {
     var li = document.createElement('li'), a = document.createElement('a'), meta = document.createElement('span'), arrow = document.createElement('span');
     a.className = 'row';
+    a.tabIndex = -1;   // the list is sr-only (read by screen readers); keyboard users go through the visible arrows and tabs
     a.textContent = p.title;
     a.href = 'projects/' + p.slug + '.html';
-    meta.className = 'row-meta';   // what a recruiter scans for: when, and what kind of work (shown in the index layout)
+    meta.className = 'row-meta';   // when, and what kind of work (hidden by the css for now)
     meta.textContent = p.year + ' · ' + p.tags.slice(0, 2).join(' · ');
     arrow.className = 'row-arrow';
     arrow.textContent = '→';   // an internal page, not an outside link
@@ -160,34 +105,103 @@
   });
 
   var emblem = list && window.Emblem && $('emblem') ? window.Emblem.attach($('emblem')) : null;
-  if (emblem) $('emblem').addEventListener('click', function (e) {   // the shape opens its project; the empty stage round it does nothing
-    var r = e.currentTarget.getBoundingClientRect();
-    if ($('preview-go') && emblem.hit(e.clientX - r.left, e.clientY - r.top)) location.href = $('preview-go').href;
-  });
+  // the scene, with a mouse or a trackpad: click the shape to open its project; hold and drag it left or right (it follows the
+  // pointer, and past 60px it carries on into the next / previous project from where it was let go), or swipe sideways with two
+  // fingers. Touch has its own swipe below.
+  var grab = null;
+  if (emblem) {
+    var ecv = $('emblem');
+    ecv.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      grab = { x: e.clientX, dx: 0 };
+      ecv.setPointerCapture(e.pointerId);
+      e.preventDefault();                                     // no text selection while dragging
+    });
+    ecv.addEventListener('pointermove', function (e) {
+      if (!grab) return;
+      grab.dx = e.clientX - grab.x;
+      if (Math.abs(grab.dx) > 4) { emblem.drag(grab.dx * 0.8); ecv.style.cursor = 'grabbing'; }
+    });
+    ['pointerup', 'pointercancel'].forEach(function (ev) {
+      ecv.addEventListener(ev, function (e) {
+        if (!grab) return;
+        var dx = grab.dx; grab = null;
+        ecv.style.cursor = '';
+        if (Math.abs(dx) > 60) { stopAuto(); step(dx < 0 ? 1 : -1); return; }   // the morph starts from where the drag left the shape
+        emblem.drag(null);                                    // a short drag springs back
+        if (ev === 'pointerup' && Math.abs(dx) < 6) {         // a click: on the shape, open it
+          if ($('preview-go') && emblem.hitClient(e.clientX, e.clientY)) location.href = $('preview-go').href;
+        }
+      });
+    });
+    var swipeX = 0, swipeAt = 0;                              // a trackpad's two-finger sideways swipe arrives as wheel deltaX
+    ecv.parentElement.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;   // vertical: let the page scroll
+      e.preventDefault();                                     // (and keep the browser's back / forward swipe out of it)
+      var now = performance.now();
+      if (now - swipeAt < 700) return;                        // one swipe, one project
+      swipeX += e.deltaX;
+      if (Math.abs(swipeX) > 50) { stopAuto(); step(swipeX > 0 ? 1 : -1); swipeX = 0; swipeAt = now; }
+    }, { passive: false });
+  }
   // phones: a dot per project under the emblem (the current one long), so it is plain there is more to swipe to; each is a button
   var dots = !$('preview-dots') ? [] : links.map(function (a, k) {
     var d = document.createElement('button');
     d.type = 'button'; d.className = 'dot'; d.setAttribute('aria-label', 'project ' + (k + 1) + ': ' + PROJECTS[k].title);
-    d.addEventListener('click', function () { show(k); });
+    d.addEventListener('click', function () { stopAuto(); show(k); });
     $('preview-dots').appendChild(d);
     return d;
   });
+  // the carousel's named tabs (desktop; plain toggle buttons in a group): click one to show it; ← → move between them
+  var ptabs = !$('preview-tabs') ? [] : links.map(function (a, k) {
+    var t = document.createElement('button');
+    t.type = 'button'; t.className = 'ptab'; t.textContent = PROJECTS[k].short || PROJECTS[k].title;
+    t.addEventListener('click', function () { stopAuto(); show(k); });
+    $('preview-tabs').appendChild(t);
+    return t;
+  });
+  if ($('preview-tabs')) $('preview-tabs').addEventListener('keydown', function (e) {
+    var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault(); stopAuto();
+    var k = (cur + d + links.length) % links.length; show(k); ptabs[k].focus();
+  });
   var cur = 0;
-  function show(i, instant) {
-    var p = PROJECTS[i];
+  function show(i, instant, dir) {
+    var p = PROJECTS[i], was = cur;
     cur = i;
     if ($('preview-pos')) $('preview-pos').textContent = (i + 1) + ' of ' + links.length;
     if (dots.length) dots.forEach(function (d, k) { d.setAttribute('aria-current', String(k === i)); });
+    if (ptabs.length) ptabs.forEach(function (t, k) { t.setAttribute('aria-pressed', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
     links.forEach(function (a, k) { a.classList.toggle('is-active', k === i); });
     preview.querySelector('.preview-title').textContent = p.title;
     preview.querySelector('.preview-desc').textContent = p.oneLiner;
     preview.querySelector('.preview-tags').textContent = p.tags.join(' · ');
     if ($('preview-go')) $('preview-go').href = 'projects/' + p.slug + '.html';
-    if (emblem) emblem.show(p.slug, instant);   // its voxel emblem rains into place (js/emblem.js)
+    if (emblem) emblem.show(p.slug, instant, dir || (i >= was ? 1 : -1));   // its voxel emblem morphs in from the last one (js/emblem.js)
   }
-  // browse without hunting: prev / next under the label, and the arrow keys in the list
-  function step(d) { show((cur + d + links.length) % links.length); }
-  if ($('preview-prev')) { $('preview-prev').addEventListener('click', function () { step(-1); }); $('preview-next').addEventListener('click', function () { step(1); }); }
+  // browse: the arrows beside the scene, the tabs, swipe on phones; the list itself is for screen readers (and the arrow keys)
+  function step(d) { show((cur + d + links.length) % links.length, false, d); }   // wrapping round still sweeps the way you moved
+  // the journey: pointing at a stop turns the carousel to that stop's project (the autoplay stops: the visitor is reading)
+  Array.prototype.forEach.call(document.querySelectorAll('.timeline [data-show]'), function (el) {
+    var go = function () {
+      var i = PROJECTS.slice(0, links.length).map(function (p) { return p.slug; }).indexOf(el.getAttribute('data-show'));
+      if (i >= 0 && i !== cur) { stopAuto(); show(i, false, i > cur ? 1 : -1); }
+    };
+    el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') go(); });
+    el.addEventListener('focusin', go);
+  });
+  if ($('preview-prev')) { $('preview-prev').addEventListener('click', function () { stopAuto(); step(-1); }); $('preview-next').addEventListener('click', function () { stopAuto(); step(1); }); }
+  // it plays on its own (every 6s) so a first-time visitor sees it is a slideshow, until they touch anything in it; never under
+  // reduced motion, and only while it is on screen and the tab is visible
+  var auto = 0, stillPref = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, previewSeen = true;
+  function stopAuto() { if (auto) { clearInterval(auto); auto = 0; } }
+  if (preview && links.length > 1 && !stillPref) {
+    auto = setInterval(function () { if (!document.hidden && previewSeen && preview.offsetParent) step(1); }, 6000);
+    // any interaction anywhere on the page ends it: once the visitor is busy (a demo, a link), it stops competing for attention and speed
+    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) { document.addEventListener(ev, stopAuto, { passive: true, capture: true }); });
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { previewSeen = es[0].isIntersecting; }).observe(preview);
+  }
   // phones: swipe the emblem (or its label) left for the next project, right for the previous one
   if (preview && links.length) {
     var sx = 0, sy = 0, swiping = false;
@@ -195,7 +209,7 @@
     preview.addEventListener('touchend', function (e) {
       if (!swiping) return; swiping = false;
       var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { stopAuto(); step(dx < 0 ? 1 : -1); }
     }, { passive: true });
   }
   if (list) list.addEventListener('keydown', function (e) {
@@ -268,6 +282,7 @@
     role.setAttribute('aria-label', finalRole);
     role.textContent = '';
     role.appendChild(done); role.appendChild(rest);
+    rest.textContent = finalRole.replace(/[^ ·]/g, function () { return GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; });   // scrambled from the first frame: an empty line would collapse and the header would flicker 6px shorter
     requestAnimationFrame(function step(now) {
       if (!t0) t0 = now;
       var k = Math.min(finalRole.length, Math.floor((now - t0) / DECODE_MS * finalRole.length));

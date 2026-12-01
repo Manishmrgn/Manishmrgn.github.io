@@ -9,7 +9,7 @@
 
   // ═══════════════════════════ DATA — edit here ═══════════════════════════
   var PROJECTS = [
-    { slug: 'raster', title: 'True-scale 3D from drones', year: 2024,
+    { slug: 'raster', title: 'True-scale 3D from drones', short: 'True-scale 3D', year: 2024,
       role: 'research intern (capstone) · IISc AIRL',
       myPart: 'marker detection with YOLOv8 + cv2.aruco and the point-cloud background subtraction',
       oneLiner: 'Marker detection and 3D cleanup that give drone reconstructions real-world scale.',
@@ -39,7 +39,7 @@
         { src: 'assets/projects/raster/clouds.jpg', alt: 'two point clouds of a skull model in orange: the left one still has stray points scattered around it, the right one is clean', caption: 'background subtraction: stray points left over (left) vs cleaned out (right)' }
       ] },
 
-    { slug: 'debris', title: 'Beach trash from the air', year: 2024,
+    { slug: 'debris', title: 'Beach trash from the air', short: 'Beach trash', year: 2024,
       role: 'student researcher · VIT',
       myPart: 'the YOLOv8 benchmark: five variants with and without a Wise-IoU loss, plus the hyperparameter tuning and augmentation',
       oneLiner: 'Spotting coastal debris in drone images with YOLOv8 and Wise-IoU.',
@@ -64,7 +64,7 @@
         { src: 'assets/projects/debris/pr-curves.jpg', alt: 'two precision-recall curves for yolov8m, one at 0.818 mAP@0.5 and one at 0.861 mAP@0.5, the second hugging the top right corner more closely', caption: 'yolov8m precision-recall curves, standard vs tuned hyperparameters and wiou' }
       ] },
 
-    { slug: 'ohlone-ar', title: 'Ohlone AR campus tour', year: 2026,
+    { slug: 'ohlone-ar', title: 'Ohlone AR campus tour', short: 'Ohlone AR', year: 2026,
       role: 'student researcher · SCU HCI Lab',
       myPart: 'one of the team building the tour stops: testing, and integrating some of the UI elements; now bringing the tour to the Meta Quest',
       oneLiner: 'An augmented reality walking tour of Santa Clara\'s campus, co-designed with the Muwekma Ohlone Tribe.',
@@ -86,7 +86,7 @@
         { src: 'assets/projects/ohlone-ar/team.jpg', alt: 'nine people from the SCU HCI Lab smiling behind a table on a lawn at the Santa Clara pow wow, with white vendor tents behind them and a poster for the Ohlone AR tour with a download QR code in front', caption: 'the team with Prof. Kai Lukoff at the launch of the Pow Wow tour stop' }
       ] },
 
-    { slug: 'jacaranda', title: 'Jacaranda: generative UI', year: 2026,
+    { slug: 'jacaranda', title: 'Jacaranda: generative UI', short: 'Jacaranda', year: 2026,
       role: 'student researcher · SCU HCI Lab',
       myPart: 'the user study for the team\'s next paper',
       oneLiner: 'Letting people graft features from one website into another, with AI adapting them to fit.',
@@ -105,7 +105,7 @@
         { src: 'assets/projects/jacaranda/prototype.jpg', alt: 'a shopping workspace of blurred suitcase listings with a YouTube Search feature added on top: a search for best carry-on suitcase under $400 and three review videos', caption: 'a prototype: YouTube search grafted into a shopping workspace (image: SCU HCI Lab)' }
       ] },
 
-    { slug: 'agent-harness', title: 'Qwen3 agent harness', year: 2026,
+    { slug: 'agent-harness', title: 'Qwen3 agent harness', short: 'Agent harness', year: 2026,
       role: 'AI engineer intern · Dimaag-AI',
       myPart: 'the Qwen3 32B agent harness: network-isolated code execution, LLM-based context compaction and deduplicated tool schemas',
       oneLiner: 'A harness that runs a Qwen3 32B agent with sandboxed code and context compaction.',
@@ -124,7 +124,7 @@
       },
       figures: [] },
 
-    { slug: 'sft-data', title: 'Synthetic SFT data', year: 2026,
+    { slug: 'sft-data', title: 'Synthetic SFT data', short: 'SFT data', year: 2026,
       role: 'AI engineer intern · Dimaag-AI',
       myPart: 'the synthetic SFT data pipeline: grounded multi-turn dialogues, YAML-driven tool routing, and regex validators with retry loops',
       oneLiner: 'Generating fine-tuning data for a domain-specific LLM tool-calling assistant.',
@@ -142,7 +142,7 @@
       },
       figures: [] },
 
-    { slug: 'ai-town', title: 'AI-Town narrative sim', year: 2025,
+    { slug: 'ai-town', title: 'AI-Town narrative sim', short: 'AI-Town', year: 2025,
       role: 'personal project',
       myPart: 'all of it: the offline LLaMA-3 setup in Docker, the narration system and the player-NPC interactions',
       oneLiner: 'An AI-Town fantasy world where NPC conversations turn into story events.',
@@ -160,7 +160,7 @@
       },
       figures: [] },
 
-    { slug: 'price-forecasting', title: 'Price forecasting', year: 2025,
+    { slug: 'price-forecasting', title: 'Price forecasting', short: 'Price forecasting', year: 2025,
       role: 'business analyst · ITC Infotech',
       myPart: 'the Type-2 fuzzy logic regression model, its data pipelines and its evaluation',
       oneLiner: 'Time series price forecasting for an agri business, with Type-2 fuzzy logic regression.',

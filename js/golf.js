@@ -42,6 +42,7 @@
   var TEACH_MS = 7000;                // each opening line
   var CONTEXT = {
     intro: ['the ball is the model, the hill is the loss. each hop = one gradient step.',
+            'pull back from the ball and let go to swing. click the course to move it.',
             'too big a step overshoots. too small never gets there.'],
     hole: ['a plain bowl. only the learning rate matters here.',
            'a dip on the way traps careful steps. momentum rolls through it.',
@@ -63,6 +64,8 @@
   if (!ctx || !sctx) return;
   var $ = function (id) { return document.getElementById(id); };
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var PREVIEW_HOPS = 12, PULL_MAX = 120, GRAB_R = 16;    // the hands-on part: hops previewed, pixels of pull for the biggest step, grab radius
+  var pull = null, previewKey = '', previewPts = null;
   var N = G.CONFIG.CELLS, D = G.CONFIG.D, HOLES = G.HOLES;
   var live = root.querySelector('.dog-live'), view = root.querySelector('.golf-view'), foot = document.querySelector('.foot');
   var T = TILE_MAX, W = 0, H = 0, OX = 0, OY = 0, MS = 0, MX = 0, MY = 0;   // set by fit()
@@ -110,7 +113,7 @@
   /** The largest tile that fits the column's width and, where the page is one screen, the height left above the footer. */
   function fit() {
     var avail = root.clientWidth;
-    if (!avail) return;                                      // the tab is hidden
+    if (!avail) return;                                      // not laid out yet
     var wide = avail >= WIDE_MIN, rows = TOP_TILES + N / 2 + BOTTOM_TILES;
     root.toggleAttribute('data-wide', wide);
     var t = ((wide ? avail - SIDE_W - SIDE_GAP : avail) - 2 * PAD) / N;
@@ -263,6 +266,14 @@
     if (HOLE.noise) wind(now);
     if (mill && DECOR[hole][0][0] === 'windmill') sails(now);
     if (s.ghost) trail(surface(s.ghost), s.ghost.pts.length - 1, rgba(C['ink-3'], 0.7), [1, 3], 1.2);
+    if (!anim && !s.done) {                                  // where the next swing's first hops will land, with these settings
+      var pv = previewPath();
+      trail(surface(pv), pv.pts.length - 1, rgba(C.paper, 0.9), [2, 3], 2);   // the page colour: green vanished on the green course; paper shows in both themes
+    }
+    if (pull) {                                              // the pull-back band from the ball to the pointer
+      ctx.strokeStyle = rgba(C.ink, 0.55); ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+      line(ctx, ballScreen(), [pull.x, pull.y]); ctx.setLineDash([]);
+    }
     if (sw) {
       P = surface(sw);
       trail(P, k, C.dog, [3, 3], 2.2);
@@ -285,6 +296,7 @@
       var q = cellOf(p), bi = Math.floor(q[0]), bj = Math.floor(q[1]);
       ctx.lineWidth = 0.75;
       box(ctx, q[0] - BALL / 2, q[1] - BALL / 2, z, BALL, BALL, BALL, BALL_TONES, rgba(C.ink, 0.6));
+      var bs = iso(q[0], q[1], z + BALL / 2); root.dataset.ball = Math.round(bs[0]) + ',' + Math.round(bs[1]);   // where the ball is on the canvas (tests/smoke.py)
       var bl = iso(q[0] - BALL / 2, q[1] + BALL / 2, z)[0], br = iso(q[0] + BALL / 2, q[1] - BALL / 2, z)[0];
       var bt = iso(q[0] - BALL / 2, q[1] - BALL / 2, z + BALL)[1], bb = iso(q[0] + BALL / 2, q[1] + BALL / 2, z)[1];
       ctx.save();                                            // columns in front of the ball and taller than it hide it: draw them again,
@@ -376,6 +388,7 @@
     $('golf-lr').setAttribute('aria-valuetext', set.lr.toPrecision(2));
     $('golf-beta').disabled = set.opt !== 'momentum';
     $('golf-beta-val').textContent = set.opt === 'momentum' ? set.beta.toFixed(2) : set.opt === 'adam' ? 'β₁ ' + G.CONFIG.BETA1 : 'off';
+    if (W) redraw();                                         // the preview of the next hops follows the settings
   }
 
   // ─────────────────────────────── controls ───────────────────────────────
@@ -417,6 +430,60 @@
     setHole(hole);
   });
 
+  // ─────────── hands-on (a tester found it too passive): pull back from the ball to swing, the pull's length sets the learning rate
+  // (the gradient picks the direction: that's the lesson); click the course to move the ball; a dotted preview shows the next hops ───────────
+  function ballScreen() { var q = cellOf(S[hole].at); return iso(q[0], q[1], zAt(S[hole].at) + BALL / 2); }
+  function toCourse(sx, sy) {   // a point on the screen → the course point under it (the iso inverse, at that spot's height)
+    var z = 0, p = null;
+    for (var n = 0; n < 3; n++) {
+      var a = (sx - OX) * 2 / T, b = (sy - OY + z * T / 2) * 4 / T;
+      p = [((a + b) / 2) * 2 * D / N - D, ((b - a) / 2) * 2 * D / N - D];
+      z = zAt(p);
+    }
+    return p;
+  }
+  function previewPath() {
+    var s = S[hole], start = s.sad ? HOLE.tee : s.at, key = [hole, start[0], start[1], set.opt, set.lr, set.beta].join();
+    if (key !== previewKey) {
+      var pts = shownPath(G.play(HOLE, set, start)).slice(0, PREVIEW_HOPS + 1);
+      previewKey = key; previewPts = { pts: pts, zs: pts.map(zAt) };
+    }
+    return previewPts;
+  }
+  function pointer(e) { var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function setLrFromPull(len) {
+    lr.value = Math.max(1, Math.round(Math.min(1, len / PULL_MAX) * LR_STEPS));
+    set.lr = LR_MIN * Math.pow(10, lr.value / LR_PER_DECADE);
+    showSettings();
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (anim) return;
+    var x = pointer(e), b = ballScreen();
+    if (!S[hole].done && Math.hypot(x[0] - b[0], x[1] - b[1]) < GRAB_R) {
+      pull = { x: x[0], y: x[1] }; canvas.setPointerCapture(e.pointerId); redraw(); return;
+    }
+    var p = toCourse(x[0], x[1]);
+    if (Math.abs(p[0]) > D * 0.95 || Math.abs(p[1]) > D * 0.95) return;   // off the course
+    S[hole] = fresh(HOLE); S[hole].at = p;                   // practice from here: this hole's score starts over
+    say('the ball is here now. pull back from it and let go to swing.');
+    showStats(); redraw();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    var x = pointer(e), b = ballScreen();
+    if (!pull) { canvas.style.cursor = !anim && !S[hole].done && Math.hypot(x[0] - b[0], x[1] - b[1]) < GRAB_R ? 'grab' : 'crosshair'; return; }
+    pull.x = x[0]; pull.y = x[1];
+    canvas.style.cursor = 'grabbing';
+    setLrFromPull(Math.hypot(x[0] - b[0], x[1] - b[1]));
+  });
+  ['pointerup', 'pointercancel'].forEach(function (ev) {
+    canvas.addEventListener(ev, function () {
+      if (!pull) return;
+      var b = ballScreen(), len = Math.hypot(pull.x - b[0], pull.y - b[1]);
+      pull = null;
+      if (ev === 'pointerup' && len > 10) swing(); else redraw();
+    });
+  });
+
   var head0 = $('golf-head'), helpBtn = $('golf-help'), helpPop = $('golf-pop');   // same pattern as the dog lab's "?"
   function helpOpen(open) { helpPop.hidden = !open; helpBtn.setAttribute('aria-expanded', String(open)); }
   helpBtn.addEventListener('click', function () { helpOpen(helpPop.hidden); });
@@ -439,12 +506,7 @@
   function wake() { if (!raf && running()) raf = requestAnimationFrame(frame); }
   function refit() { if (shown) { fit(); renderStatic(); redraw(); } }
 
-  // site.js tells a showcase when its tab is hidden or shown; hidden = no frames, the round is kept
-  root.addEventListener('showcase:hide', function () {
-    if (anim) finish();
-    shown = false;
-    clearTimeout(teachTimer);
-  });
+  // site.js tells a demo's page to start ('showcase:show'); a hidden tab or off-screen demo pauses via running()
   root.addEventListener('showcase:show', function () {
     shown = true;
     refit();

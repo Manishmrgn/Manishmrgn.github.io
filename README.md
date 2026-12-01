@@ -1,12 +1,15 @@
 # Manishwaran Murugan — portfolio
 
-A one-screen personal site. On the left: who I am and four projects. On the right: my dog, as a
-voxel sprite, learning to reach a bone with reinforcement learning — live, in your browser.
-Visitors can drop blocks, treats, ice, mud and a small bone on the map and watch it relearn.
-A second tab, "sfm in a box", rebuilds a voxel snack machine (or a temple, or a lucky cat) in 3D from cameras you drag around it.
-A third, "gradient golf", is gradient descent played as mini-golf on a voxel loss surface.
+A one-screen personal site. Home: who I am and a carousel of my projects (each a voxel emblem) on the left; "my journey" on the
+right, a voxel timeline with a small landmark at each stop (Mission Santa Clara, the Dimaag-AI office, ITC Infotech, IISc's Main
+Building, VIT's pillar) and a tiny walker; point at a stop and the carousel turns to a project from there. Phones hide the journey.
 
-Plain HTML, CSS and JavaScript. No build step, no frameworks, no dependencies. The only external
+The demos live on their own pages, `demos.html` and `demos/*.html`, none of them on home: "dog lab" (my dog, a voxel sprite,
+learning by reinforcement learning to reach my homework across a party in my studio: live, in your browser; drop blocks, treats,
+ice, mud and a small bone and watch it relearn), "sfm in a box" (a voxel snack machine, or a temple, or a lucky cat, rebuilt in 3D
+from cameras you drag around it) and "gradient golf" (gradient descent as mini-golf on a voxel loss surface).
+
+Plain HTML, CSS and JavaScript: no frameworks, no dependencies, nothing to compile (`node tools/build.js` only generates the project pages and stamps cache hashes). The only external
 resource is Google Fonts (Newsreader, JetBrains Mono); without a connection it falls back to
 system serif and monospace.
 
@@ -26,12 +29,14 @@ then open http://localhost:8000.
 | --- | --- |
 | Name, tagline, intro paragraphs | `index.html` (look for the `INTRO` comment) |
 | After editing any css/js | run `node tools/build.js`: it re-stamps each page's links (`?v=<hash>`) so browsers fetch the new file |
+| The journey (stops, dates, logos) | `.journey` in `index.html`; the voxel landmarks are `SHAPES` in `js/journey.js`; logos in `assets/journey/` |
 | Projects (title, one-liner, tags, overview, figures, pdf, outside `link` + optional `qr` code) | `PROJECTS` in `js/projects.js` (home shows the first 6, `HOME_PROJECTS` in `js/site.js`); then run `node tools/build.js` to regenerate `projects/*.html` and `sitemap.xml` |
 | Header: nav keys, resume, GitHub, LinkedIn, email | `topRight()` and `RESUME` / `EMAIL` in `tools/build.js`; `index.html`, `demos.html` and `demos/*.html` carry a copy (`node tests/projects.test.js` fails if they drift) |
 | Footer clock time zone | `TIME_ZONE` at the top of `js/site.js` |
 | Colours (light and dark) | the `:root` tokens at the top of `css/style.css` |
-| The left/right split: default, range, expand target, storage key | the config block at the top of `js/split.js` (desktop only; `--l`/`--r` in `css/style.css`) |
 | The dog's lines, speed, tile size | the `CONFIG` block at the top of `js/dog.js` |
+| The dog lab's story (one button, six chapters) | `STORY` in `js/dog.js` |
+| The room: furniture, dancers, DJ | `FURN` and `CROWD` in `js/dog.js`; sprites in `assets/room/` |
 | Map, rewards, learning hyperparameters | `CONFIG` at the top of `js/brain.js` |
 | sfm: start cameras, timings, the context lines | the `CONFIG` block at the top of `js/sfm.js` |
 | sfm: camera image size, focal length, pixel noise | `CONFIG` at the top of `js/sfm-core.js` |
@@ -39,13 +44,13 @@ then open http://localhost:8000.
 | golf: context lines, props, hop height | the `CONFIG` block at the top of `js/golf.js` |
 | golf: hop timing (√ of hop length, whole swing ≤ 3s) | `HOP_MS`, `SWING_MS` in `CONFIG` in `js/golf-core.js` |
 
-The home preview draws each project's voxel emblem (`SHAPES` at the top of `js/emblem.js`, one per slug; a new project
+The home carousel draws each project's voxel emblem (`SHAPES` at the top of `js/emblem.js`, one per slug; a new project
 without one gets a plain cube). The same emblem sits in the project page's header, and the page change flies it there.
 
 ## How the dog learns
 
-The world is a 6×6 grid. The dog starts at (0,1); the bone is at (5,1); a river of gaps at x=3
-blocks the direct route, so the only way is the long way round through (3,5) — 13 moves.
+The world is a 6×6 grid. The dog starts at (0,1); the goal is at (5,1) (in the brain and its tests it is still "the bone"; on screen it is
+my homework on my desk); a river of gaps at x=3 blocks the direct route (`js/brain.js`'s default map; the dog lab replaces it with dancers, `CROWD` in `js/dog.js`), so the only way is the long way round through (3,5) — 13 moves.
 
 - Rewards: −0.02 per step, +1 for the bone, −1 for falling in a gap (both end the attempt),
   −0.05 extra for bumping a wall, +0.3 for a treat. 50 steps is a timeout.
@@ -128,24 +133,22 @@ The maths is in `js/golf-core.js` (no DOM, loads in Node); drawing and input are
 
 `demos.html` is a chooser: one card per demo (picture, name, two-line summary, "open →"), each card one link to the demo's
 own page, `demos/golf.html`, `demos/dog-lab.html`, `demos/sfm.html`. It loads no demo scripts. The demo pages are hand-written
-(paths relative from `demos/`): the demo's `<section>` from `index.html` (same ids, no tab bar, no split), and beside it
+(paths relative from `demos/`): the demo's `<section class="dog">` (its own ids, no tab bar), and beside it
 "the idea", "what you see", "try this" and "why I built it". The section carries `data-fill`, so the demo grows to fill its
-column while the page stays one screen (it measures what sits under its canvas and the room left above the footer); on home,
-without `data-fill`, nothing changes. `js/site.js` sends the page's one showcase `showcase:show` on load. The card pictures
+column while the page stays one screen (it measures what sits under its canvas and the room left above the footer). `js/site.js` sends
+the page's one demo `showcase:show` on load and `showcase:fit` before it measures; the demo sizes itself on those. The card pictures
 in `assets/demos/` are screenshots of the running demos (≤ 120 KB each); each is also its page's `og:image`.
 
-## Adding a showcase
+## Adding a demo
 
-1. In `index.html`, add a `<section class="dog" id="my-demo" role="tabpanel">` inside `.showcases`, after the others, and its
-   script (classic `<script defer>`) before `js/site.js`. Add `{ id: 'my-demo', label: 'my demo' }` to `SHOWCASES` at the top
-   of `js/site.js`. `#my-demo` then links to it.
-2. Give it its own page, `demos/my-demo.html`: copy one of the others, swap in your section (without `role="tabpanel"`,
-   with `data-fill`), its scripts (`../`), title, description, canonical, `og:image` and the four text sections. Add
-   `'my-demo'` to `DEMOS` in `tools/build.js` (the sitemap) and run `node tools/build.js`.
-3. Add a card for it on `demos.html` (the order of the cards is the order of `DEMOS`), with a screenshot of it running in
+1. Give it its own page, `demos/my-demo.html`: copy one of the others, swap in your `<section class="dog" id="my-demo">` (with
+   `data-fill`), its scripts (`../`, classic `<script defer>`, before `../js/site.js`), title, description, canonical, `og:image`
+   and the four text sections. Add `'my-demo'` to `DEMOS` in `tools/build.js` (the sitemap) and run `node tools/build.js`.
+2. Add a card for it on `demos.html` (the order of the cards is the order of `DEMOS`), with a screenshot of it running in
    `assets/demos/my-demo.jpg`.
-4. Pause your loop on the section's `showcase:hide` event and resume on `showcase:show` (see the end of `js/dog.js`). Keep it within one screen, no scroll.
-   On its own page, size it from the room it has where `data-fill` is set (see `fillHeight()` in `js/dog.js`).
+3. In your script, start on the section's `showcase:show` event and re-size on `showcase:fit` (see the end of `js/dog.js`); pause
+   when the page is hidden or the demo is off screen. Keep it within one screen, no scroll. Size it from the room it has where
+   `data-fill` is set (see `fillHeight()` in `js/dog.js`).
 
 ## Tests
 
@@ -178,13 +181,13 @@ uv run --with playwright python tests/smoke.py
 ```
 
 Needs Chrome (it drives your installed one) and `uv`, which fetches Playwright into its own cache;
-`pip install playwright` then plain `python3 tests/smoke.py` works too. Opens `index.html` over `file://` and checks console
-errors, overflow, that the sprites load, the procedural fallback, placing pieces, petting and the
-credits popover; then the sfm tab: switching pauses the dog, dragging a camera changes the 3D
-points, refine, film it, densify and the context messages; then the golf tab: a swing on hole 1, the
-optimizer chips, a round by keyboard, and one screen at both splits in light and dark. Then `demos.html` (three cards in order,
-pictures load, no demo scripts) and each `demos/<name>.html` (back link, the four text sections, one screen at 1280×800 and
-1440×900 in light and dark with the demo bigger than on home, no overflow at 390px, paused while the page is hidden). Its settings
+`pip install playwright` then plain `python3 tests/smoke.py` works too. Opens `index.html` over `file://` and checks the home
+page (console errors, overflow, one screen, the carousel and the journey); then `demos.html` (three cards in order, pictures load,
+no demo scripts) and each `demos/<name>.html` (back link, the four text sections, one screen at 1280×800 and 1440×900 in light
+and dark, no overflow at 390px, paused while the page is hidden). On the dog lab's page: the sprites load, the procedural fallback,
+placing pieces, petting, the one-button story and the credits popover. On sfm's: dragging a camera changes the 3D points, refine,
+film it, densify and the context messages. On golf's: a swing on hole 1, the optimizer chips, a round by keyboard. Tests that drive
+controls a page hides (sfm's, golf's sliders) set `data-all-controls` on `<html>`. Phone home is also run in WebKit (iPhone sizes) when it is installed. Its settings
 are constants at the top of the file.
 
 ## Art and credits
@@ -198,6 +201,8 @@ procedural voxels instead. Full details are in `LICENSES.md`.
   why the footer has a "credits" link. Keep it.
 - Blocks: Isometric Blocks by Kenney (www.kenney.nl), CC0.
 - Bones, treat, gap and shadow were made for this project.
+- Room (`assets/room/`): Furniture Kit and Mini Characters by Kenney, CC0, recoloured; the dancers' frames are rendered from the models.
+- Journey logos (`assets/journey/`): the marks of HCI Lab (Santa Clara University), DIMAAG and AIRL (IISc), used only to say where I was.
 
 ## Deploy (GitHub Pages + custom domain)
 

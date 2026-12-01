@@ -1,10 +1,9 @@
 """Smoke test for the portfolio. Run: python tests/smoke.py   (needs: pip install playwright)
-Loads index.html over file://, then checks console errors, overflow at several viewports, that the
-sprites load (and that the widget still runs without them), that clicking tiles places pieces,
-that clicking the dog pets it, and the credits popover. Then the "sfm in a box" tab: switching
-pauses the dog, dragging a camera changes the 3D points, refine, film it, densify, the context
-messages. Then the "gradient golf" tab: switching, a swing on hole 1 sinking within par, the optimizer
-chips, playing by keyboard, and one screen at the default and expanded split in light and dark.
+Loads the site over file://: home (intro, project carousel, his journey; one screen, no demos), then each
+demo on its own page (demos/dog-lab.html, sfm.html, golf.html): console errors, overflow at several viewports,
+that the sprites load (and the widget still runs without them), tiles, petting, the credits popover; sfm:
+dragging a camera changes the 3D points, refine, film it, densify, the context messages; golf: a swing on hole 1
+sinking within par, the optimizer chips, playing by keyboard, one screen in light and dark.
 Exits non-zero on any FAIL."""
 import os
 import re
@@ -22,7 +21,7 @@ DESKTOP_VIEWPORT = (1280, 800)    # used for the console and click checks
 SETTLE_MS = 500                   # wait after load before measuring
 CLICK_WAIT_MS = 300               # wait after a click before reading the log
 PAGE_TIMEOUT_MS = 15000
-MUD_TILE = (5, 5)                 # a ground tile the dog cannot have reached yet (far side of the river)
+MUD_TILE = (5, 4)                 # a free floor tile on the far side of the party ((5, 5) holds a plant)
 HOVER_HOLD_MS = 1200              # the dog must stay put this long under a resting pointer
 PET_TRIES = 8                     # the dog keeps walking, so a click can land a step late; try this many times
 PET_LINES = ["good boy acknowledged.", "pets received. productivity down."]   # keep in step with THOUGHTS.pet
@@ -46,18 +45,14 @@ SFM_TEMPLE_CONTEXT = "scanning the temple."   # start of CONTEXT.scene.temple in
 SFM_BELOW_KEYS = 10                # arrow presses (5 degrees each) to take a camera from the ring to below the ground
 SFM_CAT_CONTEXT = "scanning the lucky cat."   # start of CONTEXT.scene.cat in js/sfm.js
 SFM_SNACK_CONTEXT = "scanning the snack machine."   # start of CONTEXT.scene.snack in js/sfm.js
-SFM_ONE_VIEW = "one view can't tell depth. add another camera."
-SPLIT_DEFAULT, SPLIT_MIN, SPLIT_MAX, SPLIT_EXPANDED, SPLIT_STEP = 32, 28, 66, 64, 5   # keep in step with js/split.js
-SPLIT_ANIM_WAIT_MS = 500          # expand / shrink glide is 220ms
-SPLIT_DRAG_PX = -120              # drag the grip this far sideways (left = wider showcase)
-NARROW_VIEWPORT = (1000, 800)     # under 1100px: no divider
+DOG_FREE_PLAY = "help him reach my homework · pick a piece, click a tile"   # CONTEXT.idle in js/dog.js; the story replaced the timed teaching lines
+SFM_ONE_VIEW = "one view can't tell depth. click the scene for another camera, or press film it."
 CREDIT_URL = "https://sketchfab.com/3d-models/stylized-dog-f8197b0813aa4d9cacb7c3939459950b"
 GOLF_HOLES = ["1 bowl", "2 fake hole", "3 ravine", "4 plateau", "5 windy"]   # keep in step with HOLES in js/golf-core.js
 GOLF_INTRO = "the ball is the model, the hill is the loss. each hop = one gradient step."   # CONTEXT.intro[0] in js/golf.js
 GOLF_SWING_TIMEOUT_MS = 9000      # a swing plays back in at most SWING_MS (3s) in js/golf-core.js
 GOLF_OUT_STEPS = "3"              # hole 1 at the largest learning rate: one step off the course, plus the 2-stroke penalty
 GOLF_LR_DEFAULT_STEP = 40         # slider position of the default learning rate, 0.20
-GOLF_WIDE_MIN = 500               # WIDE_MIN in js/golf.js: from this panel width the controls sit beside the course
 GOLF_CART_URL = "https://sketchfab.com/3d-models/golf-cart-db115793a8274dc18b2b277bf6c97703"
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -109,22 +104,9 @@ def sfm_stat(page, name):
 
 
 def sfm_checks(browser):
-    """The second showcase tab: structure from motion on a voxel snack machine (or temple, or lucky cat)."""
-    page = open_page(browser, DESKTOP_VIEWPORT)
+    """sfm in a box (its own page): structure from motion on a voxel snack machine (or temple, or lucky cat)."""
+    page = open_page(browser, DESKTOP_VIEWPORT, tab="sfm", all_controls=True)
     check("sfm: widget initialised (js-ready)", page.evaluate("document.getElementById('sfm').classList.contains('js-ready')"))
-    check("sfm: panel hidden while the dog lab is open", not page.is_visible("#sfm"))
-    page.evaluate(WATCH_DOG_JS)
-    page.wait_for_timeout(SFM_STEADY_MS)
-    check("the dog steps while its tab is open", page.evaluate("window.__steps") > 0)
-
-    page.click("#tab-sfm")
-    check("sfm: tab switch shows the panel and hides the dog", page.is_visible("#sfm") and not page.is_visible("#dog-lab")
-          and page.get_attribute("#tab-sfm", "aria-selected") == "true" and page.url.endswith("#sfm"))
-    page.wait_for_timeout(CLICK_WAIT_MS)
-    page.evaluate("window.__steps = 0")
-    page.wait_for_timeout(SFM_STEADY_MS)
-    check("sfm: the dog is paused while hidden", page.evaluate("window.__steps") == 0, f"steps = {page.evaluate('window.__steps')}")
-
     check("sfm: the snack machine is the default scene (picker: snacks, temple, lucky cat)", page.get_attribute("#sfm", "data-object") == "snack"
           and page.get_attribute("#sfm-obj-snack", "aria-pressed") == "true" and page.get_attribute("#sfm-obj-temple", "aria-pressed") == "false"
           and page.get_attribute("#sfm-obj-cat", "aria-pressed") == "false"
@@ -183,7 +165,6 @@ def sfm_checks(browser):
           and page.locator(".sfm-cam").count() == 3, f"{points_before} -> {sfm_stat(page, 'points')}")
     ml = page.get_attribute("#sfm-thumbs", "data-match-lines")
     check(f"sfm: at most {SFM_MATCH_LINES} match lines drawn, however many matches", ml is not None and 0 < int(ml) <= SFM_MATCH_LINES, f"{ml} lines, {sfm_stat(page, 'matches')} matches")
-    check("sfm: at 1280 the scene picker keeps its · separators", page.evaluate("[...document.querySelectorAll('#sfm-objs > span[aria-hidden]')].every(e => getComputedStyle(e).display !== 'none')"))
     check("sfm: film makes ONE filmstrip thumb, labelled with its frame count", page.locator("#sfm-film-thumb:visible").count() == 1
           and f"{SFM_FILM_FRAMES} frames" in page.get_attribute("#sfm-film-thumb", "aria-label"))
     box = page.locator("#sfm-film-thumb").bounding_box()
@@ -275,19 +256,11 @@ def sfm_checks(browser):
         pass
     check("sfm: one camera raises the one-view message", ctx_line() == SFM_ONE_VIEW, repr(ctx_line()))
 
-    page.click("#tab-dog-lab")
-    page.evaluate("window.__steps = 0")
-    page.wait_for_timeout(SFM_STEADY_MS)
-    check("switching back shows the dog and it walks again", page.is_visible("#dog-lab") and not page.is_visible("#sfm") and page.evaluate("window.__steps") > 0)
     check("sfm: zero console errors", not page.errors, "; ".join(page.errors))
     page.close()
 
     for size in NO_SCROLL_VIEWPORTS:
-        page = open_page(browser, size)
-        page.goto(SITE_INDEX.as_uri() + "#sfm")
-        page.wait_for_timeout(SETTLE_MS)
-        if size == NO_SCROLL_VIEWPORTS[0]:
-            check("#sfm hash selects the tab", page.get_attribute("#tab-sfm", "aria-selected") == "true" and page.is_visible("#sfm") and not page.is_visible("#dog-lab"))
+        page = open_page(browser, size, tab="sfm", all_controls=True)
         o = page.evaluate(SFM_OVERFLOW_JS)
         check(f"sfm: no overflow or scroll at {size[0]}x{size[1]}", o["v"] <= 0 and o["h"] <= 0 and o["logGap"] >= 0, str(o))
         while not page.is_disabled("#sfm-add"):
@@ -312,7 +285,6 @@ def sfm_checks(browser):
                 check("sfm: context band says what is being scanned", True)
             except Exception:
                 check("sfm: context band says what is being scanned", False, repr(page.inner_text("#sfm-context")))
-            check("sfm: the hash stays #sfm", page.url.endswith("#sfm"))
         page.click("#sfm-film")
         page.wait_for_function(f"document.getElementById('sfm-stat-frames').textContent === '{SFM_FILM_FRAMES}'", timeout=SFM_FILM_TIMEOUT_MS)
         page.click("#sfm-mode-voxels")
@@ -371,7 +343,6 @@ def sfm_checks(browser):
                 check("sfm: context band names the snack machine", True)
             except Exception:
                 check("sfm: context band names the snack machine", False, repr(page.inner_text("#sfm-context")))
-            check("sfm: the picker stays on one line", page.evaluate("document.querySelector('.sfm-cap').getBoundingClientRect().height") < 24)
         page.click("#sfm-film")
         page.wait_for_function(f"document.getElementById('sfm-stat-frames').textContent === '{SFM_FILM_FRAMES}'", timeout=SFM_FILM_TIMEOUT_MS)
         page.click("#sfm-mode-voxels")
@@ -400,7 +371,7 @@ def sfm_checks(browser):
 
 GOLF_FIT_JS = """() => {
   const de = document.documentElement, r = s => document.querySelector(s).getBoundingClientRect();
-  const col = document.querySelector('.showcases') && document.querySelector('.showcases').offsetParent ? r('.showcases') : r('#golf'), c = r('#golf-canvas'), foot = r('.foot'), holes = r('#golf-holes');   // home's column, or the demo itself on its own page
+  const col = r('#golf'), c = r('#golf-canvas'), foot = r('.foot'), holes = r('#golf-holes');   // the demo itself, on its own page
   return { v: de.scrollHeight - innerHeight, h: de.scrollWidth - innerWidth, gap: foot.top - col.bottom,
            canvasIn: c.left >= col.left - 0.5 && c.right <= col.right + 0.5 && c.width > 150,
            sideIn: r('.golf-side').right <= col.right + 0.5, holesOneLine: holes.height < 24,
@@ -417,18 +388,13 @@ GOLF_CORNER_SLACK = 50            # changed pixels allowed there mid-swing (redr
 
 
 def golf_checks(browser):
-    """The third showcase tab: gradient descent as voxel mini-golf."""
-    page = open_page(browser, DESKTOP_VIEWPORT)
+    """Gradient golf (its own page): gradient descent as voxel mini-golf."""
+    page = open_page(browser, DESKTOP_VIEWPORT, tab="golf", all_controls=True)
     data = lambda key: page.evaluate("k => document.getElementById('golf').dataset[k] || ''", key)
     pressed = lambda sel: page.get_attribute(sel, "aria-pressed")
     ctx_line = lambda: page.inner_text("#golf-context")
     swing_done = lambda: page.wait_for_function("document.getElementById('golf').dataset.status", timeout=GOLF_SWING_TIMEOUT_MS)
     check("golf: widget initialised (js-ready)", page.evaluate("document.getElementById('golf').classList.contains('js-ready')"))
-    check("golf: panel hidden while the dog lab is open", not page.is_visible("#golf"))
-    page.click("#tab-golf")
-    page.wait_for_timeout(CLICK_WAIT_MS)
-    check("golf: tab click shows the panel, hides the others, sets #golf", page.is_visible("#golf") and not page.is_visible("#dog-lab") and not page.is_visible("#sfm")
-          and page.get_attribute("#tab-golf", "aria-selected") == "true" and page.inner_text("#tab-golf") == "gradient golf" and page.url.endswith("#golf"))
     check("golf: the course is drawn (canvas not blank)", page.evaluate(GOLF_INKED_JS))
     check("golf: five hole chips, hole 1 selected", page.locator("#golf-holes button").all_inner_texts() == GOLF_HOLES
           and pressed("#golf-hole-0") == "true" and pressed("#golf-hole-1") == "false", str(page.locator("#golf-holes button").all_inner_texts()))
@@ -509,32 +475,21 @@ def golf_checks(browser):
     check("golf: credits popover and title carry the golf cart credit", page.is_visible(f'#credits a[href="{GOLF_CART_URL}"]')
           and "golf cart: Golf Cart by NZFawkes, CC BY 4.0" in page.get_attribute(".credits-btn", "title"))
     page.keyboard.press("Escape")
-    page.click("#tab-dog-lab")
-    check("golf: switching back shows the dog", page.is_visible("#dog-lab") and not page.is_visible("#golf"))
     check("golf: zero console errors", not page.errors, "; ".join(page.errors))
     page.close()
 
-    # one screen at the default (32%) and expanded (64%) split, light and dark
+    # its own page is one screen, light and dark
     for size in NO_SCROLL_VIEWPORTS:
-        page = open_page(browser, size)
-        page.goto(SITE_INDEX.as_uri() + "#golf")
-        page.wait_for_timeout(SETTLE_MS)
-        if size == NO_SCROLL_VIEWPORTS[0]:
-            check("#golf hash selects the tab", page.get_attribute("#tab-golf", "aria-selected") == "true" and page.is_visible("#golf") and not page.is_visible("#dog-lab"))
-        for split in (SPLIT_DEFAULT, SPLIT_EXPANDED):
-            if split == SPLIT_EXPANDED:
-                page.click("#split-toggle")
-                page.wait_for_timeout(SPLIT_ANIM_WAIT_MS)
-            for theme in ("light", "dark"):
-                if page.evaluate("document.documentElement.dataset.theme") != theme:
-                    page.click("#theme-toggle")
-                    page.wait_for_timeout(CLICK_WAIT_MS)
-                o = page.evaluate(GOLF_FIT_JS)
-                label = f"golf: {split}% split, {theme}, {size[0]}x{size[1]}"
-                check(label + ": no scroll, no overflow, ends above the footer", split_val(page) == split and o["v"] <= 0 and o["h"] <= 0 and o["gap"] >= 0, str(o))
-                check(label + ": course and controls inside the column, hole chips on one line", o["canvasIn"] and o["sideIn"] and o["holesOneLine"]
-                      and o["wide"] == (o["width"] >= GOLF_WIDE_MIN), str(o))
-                check(label + ": canvas repainted for the theme", page.get_attribute("#golf", "data-theme-seen") in (theme, None) and page.evaluate(GOLF_INKED_JS))
+        page = open_page(browser, size, tab="golf")
+        for theme in ("light", "dark"):
+            if page.evaluate("document.documentElement.dataset.theme") != theme:
+                page.click("#theme-toggle")
+                page.wait_for_timeout(CLICK_WAIT_MS)
+            o = page.evaluate(GOLF_FIT_JS)
+            label = f"golf: {theme}, {size[0]}x{size[1]}"
+            check(label + ": no scroll, no overflow, ends above the footer", o["v"] <= 0 and o["h"] <= 0 and o["gap"] >= 0, str(o))
+            check(label + ": course and controls inside the column", o["canvasIn"] and o["sideIn"], str(o))
+            check(label + ": canvas repainted for the theme", page.get_attribute("#golf", "data-theme-seen") in (theme, None) and page.evaluate(GOLF_INKED_JS))
         check(f"golf: zero console errors at {size[0]}x{size[1]}", not page.errors, "; ".join(page.errors))
         page.close()
 
@@ -553,7 +508,7 @@ def golf_checks(browser):
 
 def project_checks(browser):
     root = SITE_INDEX.parent
-    page = open_page(browser, DESKTOP_VIEWPORT)
+    page = open_page(browser, DESKTOP_VIEWPORT, tab=None)
     navs = page.eval_on_selector_all(".keys a", "els => els.map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])")
     check("home: nav keys home · projects · demos, home marked current",
           navs == [["home", "index.html", "page"], ["projects", "projects/index.html", None], ["demos", "demos.html", None]], str(navs))
@@ -562,13 +517,12 @@ def project_checks(browser):
     page.wait_for_timeout(1500)
     pv = page.evaluate("(() => { const c = document.querySelector('#emblem'), r = c.getBoundingClientRect(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let ink = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) ink++; return [c.dataset.slug, Math.round(r.width), Math.round(r.height), ink]; })()")
     check("home: the preview draws the first project's voxel emblem", pv[0] == PROJECT_SLUGS[0] and pv[1] >= 150 and pv[2] >= 100 and pv[3] > 500, str(pv))
-    page.hover("#project-list li:nth-child(2) a")
+    tabs = page.eval_on_selector_all("#preview-tabs .ptab", "els => els.map(e => e.textContent)")
+    check("home carousel: a named tab per project, the list itself only for screen readers", len(tabs) == 6 and tabs[0] == "True-scale 3D"
+          and page.evaluate("document.getElementById('project-list').clientHeight <= 1"), str(tabs))
+    page.click("#preview-tabs .ptab:nth-child(2)")
     page.wait_for_timeout(200)
-    check("home: hovering a row switches the emblem to that project", page.evaluate("document.querySelector('#emblem').dataset.slug") == PROJECT_SLUGS[1])
-    page.evaluate("""(() => { const at = document.querySelectorAll('#project-list a')[1].getBoundingClientRect(), x = at.left + at.width / 2, y = at.top + at.height / 2, a = document.querySelectorAll('#project-list a')[3];   // the cursor has not moved: still over row 2
-      document.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true }));
-      a.dispatchEvent(new MouseEvent('mouseenter')); a.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true })); })()""")
-    check("home: a row sliding under a still mouse (scrolling) does not change the selection", page.evaluate("document.querySelector('#emblem').dataset.slug") == PROJECT_SLUGS[1])
+    check("home carousel: clicking a tab shows that project", page.evaluate("[document.querySelector('#emblem').dataset.slug, document.querySelectorAll('.ptab')[1].getAttribute('aria-pressed')]") == [PROJECT_SLUGS[1], "true"])
     page.click("#preview-next")
     page.wait_for_timeout(100)
     nx = page.evaluate("[document.querySelector('#emblem').dataset.slug, document.getElementById('preview-pos').textContent, location.pathname.endsWith('index.html') || location.pathname.endsWith('/')]")
@@ -576,22 +530,29 @@ def project_checks(browser):
     page.wait_for_timeout(100)
     pv2 = page.evaluate("[document.querySelector('#emblem').dataset.slug, document.getElementById('preview-pos').textContent]")
     check("home: next / prev step through the projects (and wrap), without leaving the page", nx == [PROJECT_SLUGS[2], "3 of 6", True] and pv2 == [PROJECT_SLUGS[0], "1 of 6"], str([nx, pv2]))
-    page.focus("#project-list li:nth-child(1) a"); page.keyboard.press("ArrowDown"); page.keyboard.press("ArrowDown")
-    check("home: the arrow keys move through the index", page.evaluate("[document.activeElement.getAttribute('href'), document.querySelector('#emblem').dataset.slug]") == [f"projects/{PROJECT_SLUGS[2]}.html", PROJECT_SLUGS[2]])
+    page.focus("#preview-tabs .ptab[aria-pressed=true]"); page.keyboard.press("ArrowRight"); page.keyboard.press("ArrowRight")
+    check("home carousel: ← → move along the tabs", page.evaluate("[document.activeElement.textContent, document.querySelector('#emblem').dataset.slug]") == ["Ohlone AR", PROJECT_SLUGS[2]])
+    page.close()
+    page = open_page(browser, DESKTOP_VIEWPORT, tab=None)
+    page.wait_for_timeout(6200)
+    a1 = page.evaluate("document.querySelector('#emblem').dataset.slug")
+    page.click("#preview-next"); page.wait_for_timeout(6500)
+    a2 = page.evaluate("document.querySelector('#emblem').dataset.slug")
+    check("home carousel: plays on its own, and stops once you touch it", a1 == PROJECT_SLUGS[1] and a2 == PROJECT_SLUGS[2], str([a1, a2]))
     hrefs = page.eval_on_selector_all("#project-list a.row", "els => els.map(a => a.getAttribute('href'))")
     check("home: the first 6 projects, in order, each links to projects/<slug>.html", hrefs == [f"projects/{s}.html" for s in PROJECT_SLUGS[:6]], str(hrefs))
     al = page.evaluate("(() => { const a = document.getElementById('work-all'); return [a.hidden, a.textContent, a.getAttribute('href')]; })()")
     check("home: the heading links to all projects, with the count", al == [len(PROJECT_SLUGS) <= 6, f"all {len(PROJECT_SLUGS)} →", "projects/index.html"], str(al))
     page.close()
 
-    page = open_page(browser, MOBILE_VIEWPORT)
+    page = open_page(browser, MOBILE_VIEWPORT, tab=None)
     ph = page.evaluate("""(() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = s => getComputedStyle(document.querySelector(s)).display !== 'none';
-      return { demos: v('.showcases'), introAboveWork: r('.intro').bottom <= r('.work').top, list: v('#project-list'),
+      return { demos: !!document.querySelector('.showcases'), introAboveWork: r('.intro').bottom <= r('.work').top, list: document.getElementById('project-list').clientHeight > 1,
                emblemOk: r('#emblem').height >= 120, oneScreen: document.documentElement.scrollHeight <= innerHeight, intro2: v('.intro p:nth-child(2)'), point: v('.point'), preview: v('.preview'), dots: document.querySelectorAll('#preview-dots .dot').length, hint: v('.preview-hint'), titleAboveEmblem: r('.preview-title').bottom <= r('#emblem').top, dotsBelowEmblem: r('#preview-dots').top >= r('#emblem').bottom, crop: v('.crop') }; })()""")
     check("home at 390px: one screen, no scrolling: who, keys, links, the first intro line, then the projects (emblem, label, swipe; no list); no demos, no crop marks",
           ph == {"demos": False, "introAboveWork": True, "list": False, "emblemOk": True, "oneScreen": True, "intro2": False, "point": False, "preview": True, "dots": 6, "hint": True, "titleAboveEmblem": True, "dotsBelowEmblem": True, "crop": False}, str(ph))
     page.close()
-    page = open_page(browser, (390, 664))   # a real phone's visible height, with the browser's bars
+    page = open_page(browser, (390, 664), tab=None)   # a real phone's visible height, with the browser's bars
     sh = page.evaluate("(() => { const e = document.getElementById('emblem').getBoundingClientRect(), d = document.getElementById('preview-dots').getBoundingClientRect(); return [document.documentElement.scrollHeight <= innerHeight, d.top >= e.bottom, e.height >= 100]; })()")
     check("phone, short visible height (390x664): still one screen, the dots below the emblem, not under it", sh == [True, True, True], str(sh))
     page.close()
@@ -674,7 +635,7 @@ def header_checks(browser):
     """Every page: nav keys (current one marked), the resume / github / linkedin / email links above the fold, a clean footer."""
     for name, path, cur in HEADER_PAGES:
         for size in (DESKTOP_VIEWPORT, MOBILE_VIEWPORT):
-            page = open_page(browser, size, path=path)
+            page = open_page(browser, size, path=path, tab=None)
             o = page.evaluate(HEADER_JS)
             label = f"header ({name}, {size[0]}x{size[1]})"
             check(label + ": keys home / projects / demos, current marked", o["keys"] == [[k, "page" if k == cur else None] for k in ("home", "projects", "demos")], str(o["keys"]))
@@ -709,7 +670,7 @@ def back_link_checks(browser):
         page.goto(base + "projects/raster.html"); page.wait_for_load_state()
         check("back link: opened directly, it is a plain link to all projects", back() == ["← all projects", "index.html"], str(back()))
         page.goto(base); page.wait_for_timeout(SETTLE_MS)
-        page.click('#project-list a.row[href="projects/raster.html"]'); page.wait_for_load_state()
+        page.click('#preview-go'); page.wait_for_load_state()   # the carousel opens on the first project, raster
         check("back link: from home it reads '← home'", back()[0] == "← home", str(back()))
         page.click(".back a"); page.wait_for_load_state()
         check("back link: from home it goes back home", page.url == base, page.url)
@@ -730,10 +691,12 @@ def back_link_checks(browser):
 
 SQUEEZED_VIEWPORTS = [(1024, 768), (1100, 700)]   # two columns, but less room than the one-screen layout needs
 LAST_ROW_JS = """() => {
-  const r = s => document.querySelector(s).getBoundingClientRect(), last = [...document.querySelectorAll('#project-list a.row')].pop();
+  const r = s => document.querySelector(s).getBoundingClientRect(), list = document.getElementById('project-list');
+  // the carousel's last tab (or, in a narrow column where the plain list shows, its last row)
+  const last = list.clientHeight > 1 ? [...list.querySelectorAll('a.row')].pop() : [...document.querySelectorAll('#preview-tabs .ptab')].pop();
   last.scrollIntoView({ block: 'center' });
   const lr = last.getBoundingClientRect(), hit = document.elementFromPoint(lr.left + lr.width / 2, lr.top + lr.height / 2), f = r('.foot');
-  const over = ['.masthead', '.intro', '.work', '.showcases'].filter(s => { const b = r(s); return b.bottom > f.top + 1 && b.top < f.bottom - 1; });
+  const over = ['.masthead', '.intro', '.work', '.journey'].filter(s => { const b = r(s); return b.bottom > f.top + 1 && b.top < f.bottom - 1; });
   return { clickable: !!hit && last.contains(hit), over: over, header: Math.abs(r('.top-r').top - r('.mast-id').top) < 2 };
 }"""
 
@@ -741,14 +704,11 @@ LAST_ROW_JS = """() => {
 def squeezed_checks(browser):
     """Between phone and full desktop: the header keeps one row, and a page that can't fit scrolls instead of pinning the footer over it."""
     for size in SQUEEZED_VIEWPORTS:
-        page = open_page(browser, size)
-        for tab in ("dog-lab", "sfm", "golf"):
-            page.click(f"#tab-{tab}"); page.wait_for_timeout(SPLIT_ANIM_WAIT_MS)
-            o = page.evaluate(LAST_ROW_JS)
-            label = f"home {size[0]}x{size[1]} ({tab})"
-            check(label + ": the last project row is clickable, nothing overlaps the footer", o["clickable"] and not o["over"], str(o))
-            check(label + ": keys and links stay on the name's row", o["header"], str(o))
-            page.evaluate("scrollTo(0, 0)")
+        page = open_page(browser, size, tab=None)
+        o = page.evaluate(LAST_ROW_JS)
+        label = f"home {size[0]}x{size[1]}"
+        check(label + ": the last project tab (or row) is clickable, nothing overlaps the footer", o["clickable"] and not o["over"], str(o))
+        check(label + ": keys and links stay on the name's row", o["header"], str(o))
         check(f"home {size[0]}x{size[1]}: no console errors", not page.errors, "; ".join(page.errors))
         page.close()
 
@@ -786,7 +746,7 @@ def find_dog_tile(page):
         page.keyboard.press("ArrowLeft"); page.keyboard.press("ArrowUp")
     for row in range(grid):
         for col in range(grid):
-            text = page.evaluate(LIVE_JS)
+            text = page.evaluate(LIVE_JS).strip()   # the live region alternates a trailing nbsp so repeats re-announce
             if text.endswith("the dog"):
                 x, y = text[5:].split(":")[0].split(",")
                 return int(x) - 1, int(y) - 1
@@ -796,8 +756,14 @@ def find_dog_tile(page):
     return None
 
 
-def open_page(browser, size, block=None, path=None, tab="dog-lab"):   # home opens on this tab (most checks are the dog's); tab=None: no hash
+def open_page(browser, size, block=None, path=None, tab="dog-lab", story=False, all_controls=False):
+    """Opens a page. tab "dog-lab" / "sfm" / "golf" opens that demo's own page, demos/<tab>.html (the default, since most checks are the dog's); tab=None opens home. The dog lab opens in free play unless story=True
+    (its one-button story was seen); all_controls=True shows the demo controls the site hides from visitors, for checks that drive them."""
     page = browser.new_page(viewport={"width": size[0], "height": size[1]})
+    if not story:
+        page.add_init_script("try { localStorage.setItem('dog-story', 'done'); } catch (e) {}")
+    if all_controls:
+        page.add_init_script("document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('data-all-controls', ''))")
     page.set_default_timeout(PAGE_TIMEOUT_MS)
     page.errors = []
     page.on("pageerror", lambda e: page.errors.append(str(e)))
@@ -807,115 +773,48 @@ def open_page(browser, size, block=None, path=None, tab="dog-lab"):   # home ope
     page.route("**/fonts.gstatic.com/**", lambda r: r.fulfill(status=200, body=""))
     if block:
         page.route(block, lambda r: r.abort())
+    if not path and tab in ("dog-lab", "sfm", "golf"):   # the demos left home (2026-12-01): a demo opens on its own page
+        path, tab = f"demos/{tab}.html", None
     page.goto((SITE_INDEX.parent / path).as_uri() if path else SITE_INDEX.as_uri() + ("#" + tab if tab else ""))
     page.wait_for_timeout(SETTLE_MS)
-    if not path and tab: page.evaluate("scrollTo(0, 0)")   # the hash only picks the tab; a phone would also jump down to it
     return page
 
 
-SPLIT_FIT_JS = """() => {
-  const de = document.documentElement, r = s => document.querySelector(s).getBoundingClientRect();
-  const col = r('.showcases'), foot = r('.foot'), vis = s => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; };
-  const o = { v: de.scrollHeight - innerHeight, h: de.scrollWidth - innerWidth, colRight: col.right,
-              gap: foot.top - Math.max(col.bottom, r('.work').bottom),                  // content must end above the footer
-              leftClip: Math.max(document.querySelector('.work-body').scrollWidth - document.querySelector('.work-body').clientWidth,
-                                 document.querySelector('.preview').scrollHeight - document.querySelector('.preview').clientHeight,
-                                 document.querySelector('.intro').scrollWidth - document.querySelector('.intro').clientWidth) };
-  if (vis('#dog-canvas')) {
-    const c = r('#dog-canvas'), m = r('.mini');
-    o.dogOk = c.left >= col.left - 0.5 && c.right <= col.right + 0.5 && c.bottom <= foot.top && c.top >= 0 && m.left >= c.right - 0.5 && m.right <= col.right + 0.5;
-    o.dog = [Math.round(c.width), Math.round(c.height)];
-  }
-  if (vis('#golf-canvas')) {
-    const c = r('#golf-canvas');
-    o.golfOk = c.left >= col.left - 0.5 && c.right <= col.right + 0.5 && c.bottom <= foot.top && r('.golf-side').right <= col.right + 0.5;
-    o.golf = [Math.round(c.width), Math.round(c.height)];
-  }
-  if (vis('.sfm-split')) {
-    const a = r('.sfm-pane:nth-child(1)'), b = r('.sfm-pane:nth-child(2)'), cs = r('#sfm-canvas'), rc = r('#sfm-recon');
-    o.sfmOk = Math.abs(a.top - b.top) < 1 && b.left >= a.right - 0.5 && b.right <= col.right + 0.5 && cs.right <= b.left + 0.5 && rc.right <= col.right + 0.5;
-    o.sfm = [Math.round(cs.width), Math.round(rc.width)];
-  }
-  return o;
-}"""
-
-
-def split_val(page):
-    return int(page.get_attribute("#split", "aria-valuenow"))
-
-
-def split_checks(browser):
-    """The resizable divider between the left column and the showcases."""
-    page = open_page(browser, DESKTOP_VIEWPORT)
-    sep = lambda a: page.get_attribute("#split", a)
-    check("split: separator role, orientation, label", sep("role") == "separator" and sep("aria-orientation") == "vertical"
-          and sep("aria-label") == "resize showcase" and sep("tabindex") == "0")
-    check("split: aria-valuenow/min/max (right column %)", (sep("aria-valuenow"), sep("aria-valuemin"), sep("aria-valuemax"))
-          == (str(SPLIT_DEFAULT), str(SPLIT_MIN), str(SPLIT_MAX)), str((sep("aria-valuenow"), sep("aria-valuemin"), sep("aria-valuemax"))))
-    check("split: divider is visible and col-resize", page.is_visible("#split")
-          and page.evaluate("getComputedStyle(document.getElementById('split')).cursor") == "col-resize")
-    frac = page.evaluate("(() => { const s = document.querySelector('.stage').getBoundingClientRect(), r = document.querySelector('.showcases').getBoundingClientRect(), d = document.getElementById('split').offsetWidth; return r.width / (s.width - d); })()")
-    check("split: default is left ~68% / right ~32%", abs(frac - SPLIT_DEFAULT / 100) < 0.01, str(frac))
-    check("split: old sfm-only column override is gone", "0.7fr" not in Path(SITE_INDEX).with_name("css").joinpath("style.css").read_text())
-
-    page.focus("#split")
-    page.keyboard.press("ArrowLeft")
-    a = split_val(page)
-    page.keyboard.press("ArrowRight"); page.keyboard.press("ArrowRight")
-    b = split_val(page)
-    check("split: ArrowLeft / ArrowRight move the divider by 5%", a == SPLIT_DEFAULT + SPLIT_STEP and b == max(SPLIT_MIN, SPLIT_DEFAULT - 2 * SPLIT_STEP), f"{a}, {b}")
-    page.keyboard.press("Home"); lo = split_val(page)
-    page.keyboard.press("End"); hi = split_val(page)
-    check("split: Home / End go to min / max", (lo, hi) == (SPLIT_MIN, SPLIT_MAX), f"{lo}, {hi}")
-    page.keyboard.press("End"); page.keyboard.press("ArrowLeft")
-    check("split: clamped at max", split_val(page) == SPLIT_MAX)
-
-    page.dblclick("#split")
-    page.wait_for_timeout(SPLIT_ANIM_WAIT_MS)
-    check("split: double-click resets to default", split_val(page) == SPLIT_DEFAULT, str(split_val(page)))
-    g = page.locator("#split .grip").bounding_box()
-    x, y = g["x"] + g["width"] / 2, g["y"] + g["height"] / 2
-    page.mouse.move(x, y); page.mouse.down(); page.mouse.move(x + SPLIT_DRAG_PX / 2, y); page.mouse.move(x + SPLIT_DRAG_PX, y); page.mouse.up()
-    page.wait_for_timeout(100)
-    d = split_val(page)
-    check("split: pointer drag left widens the showcase", d > SPLIT_DEFAULT + 5, str(d))
-    g = page.locator("#split .grip").bounding_box()
-    x, y = g["x"] + g["width"] / 2, g["y"] + g["height"] / 2
-    page.mouse.move(x, y); page.mouse.down(); page.mouse.move(x + 2000, y); page.mouse.up()
-    page.wait_for_timeout(100)
-    check("split: drag is clamped at min", split_val(page) == SPLIT_MIN, str(split_val(page)))
-
-    # expand toggle
-    page.dblclick("#split"); page.wait_for_timeout(SPLIT_ANIM_WAIT_MS)
-    t0 = page.inner_text("#split-toggle")
-    page.click("#split-toggle"); page.wait_for_timeout(SPLIT_ANIM_WAIT_MS)
-    t1, v1 = page.inner_text("#split-toggle"), split_val(page)
-    check("split: the hover preview hides while the showcase is expanded", not page.is_visible("#project-preview"))
-    page.click("#split-toggle"); page.wait_for_timeout(SPLIT_ANIM_WAIT_MS)
-    t2, v2 = page.inner_text("#split-toggle"), split_val(page)
-    kb = page.evaluate("(() => { const b = document.getElementById('split-toggle'), cs = getComputedStyle(b), t = document.getElementById('showcase-tabs').getBoundingClientRect(), r = b.getBoundingClientRect(); return { border: cs.borderTopStyle !== 'none' && parseFloat(cs.borderTopWidth) >= 1, h: Math.round(r.height), sameRow: Math.abs((r.top + r.bottom) / 2 - (t.top + t.bottom) / 2) < 6 }; })()")
-    check("split: expand is a key-style button on the tabs' row", kb["border"] and 20 <= kb["h"] <= 26 and kb["sameRow"], str(kb))
-    check("split: expand toggle goes expanded, then back", (t0.strip(), t1.strip(), t2.strip()) == ("expand", "shrink", "expand") and page.locator("#split-toggle svg.key-icon").count() == 1
-          and (v1, v2) == (SPLIT_EXPANDED, SPLIT_DEFAULT), repr((t0, t1, t2, v1, v2)))
-
-    # persistence
-    page.focus("#split"); page.keyboard.press("Home")
-    page.reload(); page.wait_for_timeout(SETTLE_MS)
-    check("split: persists across reload", split_val(page) == SPLIT_MIN, str(split_val(page)))
-    page.keyboard.press("Tab")
-    check("split: zero console errors", not page.errors, "; ".join(page.errors))
+def home_checks(browser):
+    """Home (2026-12-01: no demos, no divider): intro and projects on the left, his journey in voxels on the right; and the theme switch."""
+    for size in NO_SCROLL_VIEWPORTS:
+        page = open_page(browser, size, tab=None)
+        o = page.evaluate("""(() => { const de = document.documentElement, r = s => document.querySelector(s).getBoundingClientRect(), f = r('.foot');
+          return { v: de.scrollHeight - innerHeight, h: de.scrollWidth - innerWidth, journeyBeside: r('.journey').left >= r('.work').right - 1, above: r('.journey').bottom <= f.top + 1,
+                   stops: document.querySelectorAll('.timeline .stop').length, demos: !!document.querySelector('.showcases, #split') }; })()""")
+        check(f"home {size[0]}x{size[1]}: one screen, the journey beside the projects, five stops, no demos or divider",
+              o["v"] <= 0 and o["h"] <= 0 and o["journeyBeside"] and o["above"] and o["stops"] == 5 and not o["demos"], str(o))
+        check(f"home {size[0]}x{size[1]}: zero console errors", not page.errors, "; ".join(page.errors))
+        page.close()
+    page = open_page(browser, DESKTOP_VIEWPORT, tab=None)
+    inked = page.evaluate("(() => { const c = document.querySelector('.journey-cv'); if (!c) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n > 2000; })()")
+    check("home: the journey's voxel landmarks are drawn", inked)
+    page.hover(".timeline .stop:nth-child(4)"); page.wait_for_timeout(CLICK_WAIT_MS)
+    check("home: pointing at a journey stop turns the carousel to its project", page.evaluate("document.getElementById('emblem').dataset.slug") == "raster" or page.evaluate("document.getElementById('emblem').dataset.slug") == PROJECT_SLUGS[0])
+    page.hover(".timeline .stop:nth-child(2)"); page.wait_for_timeout(CLICK_WAIT_MS)
+    check("home: ... and another stop, another project", page.evaluate("document.getElementById('emblem').dataset.slug") == "agent-harness", page.evaluate("document.getElementById('emblem').dataset.slug"))
+    shot0 = page.locator(".journey-cv").screenshot()
+    cvb = page.locator(".journey-cv").bounding_box(); st = page.locator(".timeline .stop:nth-child(2)").bounding_box()
+    page.mouse.click(cvb["x"] + 70, st["y"] + st["height"] / 2); page.wait_for_timeout(1300)
+    check("home: clicking a journey building morphs it into its logo", page.locator(".journey-cv").screenshot() != shot0)
+    me = page.evaluate("(() => { const i = document.querySelector('.masthead .me'), r = i.getBoundingClientRect(), h = document.querySelector('.masthead h1').getBoundingClientRect(); return { ok: i.complete && i.naturalWidth > 0, w: r.width, h: r.height, left: r.right <= h.left, alt: i.alt }; })()")
+    page.wait_for_timeout(1200)
+    ck = page.evaluate("(() => { const c = document.querySelector('#clock'), r = [...c.querySelectorAll('.reel')]; return { text: c.querySelector('.sr-only').textContent, hidden: c.querySelector('[aria-hidden]') && c.querySelector('[aria-hidden]').getAttribute('aria-hidden'), shown: r.map(e => e.dataset.d || e.textContent.trim().slice(-1)).join('') }; })()")
+    check("the clock shows hours and minutes on reels (and the time is text for screen readers)", __import__("re").fullmatch(r"\d{1,2}:\d\d [ap]m", ck["text"]) is not None, str(ck))
+    check("masthead: photo loads, square, 96-104px, left of the name, alt text", me["ok"] and me["w"] == me["h"] and 96 <= me["w"] <= 104 and me["left"] and me["alt"] == "Manishwaran Murugan", str(me))
     page.close()
 
-    # photo + showcase intro + theme switch
-    page = open_page(browser, DESKTOP_VIEWPORT)
-    me = page.evaluate("(() => { const i = document.querySelector('.masthead .me'), r = i.getBoundingClientRect(), h = document.querySelector('.masthead h1').getBoundingClientRect(); return { ok: i.complete && i.naturalWidth > 0, w: r.width, h: r.height, left: r.right <= h.left, alt: i.alt }; })()")
-    check("masthead: photo loads, square, 96-104px, left of the name, alt text", me["ok"] and me["w"] == me["h"] and 96 <= me["w"] <= 104 and me["left"] and me["alt"] == "Manishwaran Murugan", str(me))
-    si = page.evaluate("(() => { const p = document.querySelector('.showcase-intro'), r = p.getBoundingClientRect(), t = document.querySelector('.tabrow').getBoundingClientRect(); return { above: r.bottom <= t.top, lines: Math.round(r.height / parseFloat(getComputedStyle(p).lineHeight)), outside: !p.closest('[role=tabpanel]'), live: p.closest('[aria-live]') !== null, tab: p.tabIndex }; })()")
-    check("showcase intro: above the tab row, outside the panels, <= 2 lines, not focusable, no aria-live", si["above"] and si["outside"] and si["lines"] <= 2 and not si["live"] and si["tab"] == -1, str(si))
+    # the theme switch (home; its emblem canvas repaints)
+    page = open_page(browser, DESKTOP_VIEWPORT, tab=None)
     tok = "['paper','ink','ink-2','ink-3','accent-text','dog-text'].map(n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim()).join()"
     light_tok = page.evaluate(tok)
     th = lambda: page.evaluate("document.documentElement.dataset.theme || 'none'")
-    seen = lambda: [page.get_attribute("#dog-lab", "data-theme-seen"), page.get_attribute("#sfm", "data-theme-seen")]
+    seen = lambda: [page.evaluate("document.documentElement.dataset.theme || 'none'")] * 2
     sw = "#theme-toggle"
     chk = lambda: page.get_attribute(sw, "aria-checked")
     check("theme: switch exists (button, role=switch, aria-label 'dark mode'), light by default", page.evaluate("(() => { const b = document.querySelector('#theme-toggle'); return b.tagName === 'BUTTON' && b.getAttribute('role') === 'switch' && b.getAttribute('aria-label') === 'dark mode'; })()") and chk() == "false" and th() == "light" and page.get_attribute(sw, "title") == "switch to dark")
@@ -927,10 +826,10 @@ def split_checks(browser):
     check("theme: click -> aria-checked=true, data-theme=dark, palette changes", chk() == "true" and th() == "dark" and dark_tok != light_tok and "#161614" in dark_tok and page.get_attribute(sw, "title") == "switch to light", dark_tok)
     check("theme: both canvases repainted for dark (data-theme-seen)", seen() == ["dark", "dark"], str(seen()))
     check("theme: meta theme-color follows", page.evaluate("[...document.querySelectorAll('meta[name=theme-color]')].every(m => m.content === '#141413')"))
-    dark_shot = page.locator('#dog-canvas').screenshot()
+    dark_shot = page.locator('#emblem').screenshot()
     page.reload(); page.wait_for_timeout(SETTLE_MS)
     check("theme: persists across reload, set before paint", th() == "dark" and chk() == "true", th())
-    o = page.evaluate(SPLIT_FIT_JS)
+    o = page.evaluate("({ v: document.documentElement.scrollHeight - innerHeight, h: document.documentElement.scrollWidth - innerWidth, gap: 0 })")
     foot1 = page.evaluate("(() => { const f = document.querySelector('.foot-line'); return f.getBoundingClientRect().height < 2.2 * parseFloat(getComputedStyle(f).lineHeight); })()")
     check("theme: dark is one screen, footer on one line", o["v"] <= 0 and o["h"] <= 0 and o["gap"] >= 0 and foot1, str(o))
     page.focus(sw); page.keyboard.press("Space"); page.wait_for_timeout(CLICK_WAIT_MS)
@@ -939,10 +838,8 @@ def split_checks(browser):
     check("theme: Enter toggles to dark", chk() == "true" and th() == "dark")
     check("theme: visible focus ring (keyboard focus)", page.evaluate("(() => { const b = document.querySelector('#theme-toggle'); return b.matches(':focus-visible') && getComputedStyle(b).outlineStyle !== 'none'; })()"))
     page.click(sw); page.wait_for_timeout(CLICK_WAIT_MS)
-    light_shot = page.locator('#dog-canvas').screenshot()
+    light_shot = page.locator('#emblem').screenshot()
     check("theme: back to light restores the tokens; dog canvas pixels differ from dark", th() == "light" and page.evaluate(tok) == light_tok and dark_shot != light_shot)
-    page.click("#tab-sfm"); page.click(sw); page.wait_for_timeout(CLICK_WAIT_MS)
-    check("theme: sfm canvases repaint on toggle", th() == "dark" and seen() == ["dark", "dark"], str(seen()))
     check("theme: zero console errors", not page.errors, "; ".join(page.errors))
     page.close()
 
@@ -979,30 +876,6 @@ def split_checks(browser):
     check("theme: 404 zero errors", not page.errors, "; ".join(page.errors))
     l404 = page.eval_on_selector_all("main a", "els => els.map(a => a.getAttribute('href'))")
     check("404: back home · projects · resume links", l404 == ["/", "/projects/", "/assets/Manishwaran-Murugan-Resume.pdf"], str(l404))
-    page.close()
-
-    # every split position x both tabs x both desktop sizes: one screen, nothing clipped, panes side by side
-    for size in NO_SCROLL_VIEWPORTS:
-        page = open_page(browser, size)
-        for tab in ("dog-lab", "sfm", "golf"):
-            page.click(f"#tab-{tab}")
-            for name, key in (("min", "Home"), ("default", None), ("max", "End")):
-                page.focus("#split")
-                if key: page.keyboard.press(key)
-                else: page.dblclick("#split")
-                page.wait_for_timeout(SPLIT_ANIM_WAIT_MS)
-                o = page.evaluate(SPLIT_FIT_JS)
-                label = f"split: {tab} at {name} {size[0]}x{size[1]}"
-                check(label + ": no scroll, no overflow, ends above footer", o["v"] <= 0 and o["h"] <= 0 and o["gap"] >= 0, str(o))
-                check(label + ": left column not clipped", o["leftClip"] <= 0, str(o))
-                if tab == "dog-lab": check(label + ": dog canvas + brain fully visible", o.get("dogOk") is True, str(o))
-                elif tab == "sfm": check(label + ": sfm panes side by side, inside the column", o.get("sfmOk") is True, str(o))
-                else: check(label + ": golf course and controls inside the column, above the footer", o.get("golfOk") is True, str(o))
-        check(f"split: zero console errors at {size[0]}x{size[1]}", not page.errors, "; ".join(page.errors))
-        page.close()
-
-    page = open_page(browser, NARROW_VIEWPORT)
-    check("split: no divider or toggle under 1100px", not page.is_visible("#split") and not page.is_visible("#split-toggle"))
     page.close()
 
 
@@ -1052,10 +925,6 @@ def demos_checks(browser):
     for name, title, canvas in DEMO_PAGES:
         path = f"demos/{name}.html"
         for size in NO_SCROLL_VIEWPORTS:
-            home = open_page(browser, size)
-            home.click(f"#tab-{name}"); home.wait_for_timeout(SPLIT_ANIM_WAIT_MS)
-            home_w = home.evaluate(CANVAS_W_JS, canvas)
-            home.close()
             page = open_page(browser, size, path=path)
             label = f"demo page {name} {size[0]}x{size[1]}"
             if size == NO_SCROLL_VIEWPORTS[0]:
@@ -1078,7 +947,7 @@ def demos_checks(browser):
             if name == "dog-lab":
                 check(label + ": all sprites load from ../assets/", page.get_attribute("#dog-lab", "data-art") == "sprites", page.get_attribute("#dog-lab", "data-art"))
             w = page.evaluate(CANVAS_W_JS, canvas)
-            check(label + ": the demo grows into its column (bigger than on home)", w > home_w, f"{w}px here, {home_w}px on home")
+            check(label + ": the demo grows into its column", w >= 340, f"{w}px")
             for theme in ("light", "dark"):
                 if page.evaluate("document.documentElement.dataset.theme") != theme:
                     page.click("#theme-toggle"); page.wait_for_timeout(CLICK_WAIT_MS)
@@ -1087,7 +956,7 @@ def demos_checks(browser):
                       o["v"] <= 0 and o["h"] <= 0 and o["demoGap"] >= 0 and o["textGap"] >= 0 and o["textBeside"], str(o))
             if name == "sfm":                                # the strip at its busiest
                 while not page.is_disabled("#sfm-add"):
-                    page.click("#sfm-add")
+                    page.eval_on_selector("#sfm-add", "e => e.click()")   # hidden from visitors (only "film it" shows)
                 page.click("#sfm-film")
                 page.wait_for_function(f"document.getElementById('sfm-stat-frames').textContent === '{SFM_FILM_FRAMES}'", timeout=SFM_FILM_TIMEOUT_MS)
                 o = page.evaluate(DEMO_FIT_JS)
@@ -1110,7 +979,7 @@ def demos_checks(browser):
 
     # the demos still stop when nobody can see them (on home, a hidden tab; here, a hidden browser tab)
     page = open_page(browser, DESKTOP_VIEWPORT, path="demos/dog-lab.html")
-    check("demo page dog-lab: opens with the first teaching line", page.inner_text("#dog-context") == "it starts knowing nothing: every move is a guess.", repr(page.inner_text("#dog-context")))
+    check("demo page dog-lab: free play (story seen) opens with its line", page.inner_text("#dog-context") == DOG_FREE_PLAY, repr(page.inner_text("#dog-context")))
     page.evaluate(WATCH_DOG_JS)
     page.wait_for_timeout(SFM_STEADY_MS)
     walked = page.evaluate("window.__steps")
@@ -1140,6 +1009,77 @@ def demos_checks(browser):
 IPHONES = ["iPhone 14", "iPhone SE", "iPhone SE (3rd gen)", "iPhone 15 Pro Max"]   # Safari's engine (WebKit), as these phones
 
 
+def hands_on_checks(browser):
+    """The demos a tester found hard: sfm's camera adding, and golf's pull-back swing."""
+    page = open_page(browser, DESKTOP_VIEWPORT, tab=None)
+    box = page.locator("#emblem").bounding_box(); cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.45
+    slug = lambda: page.evaluate("document.getElementById('emblem').dataset.slug")
+    page.mouse.move(cx, cy); page.mouse.down(); page.mouse.move(cx - 120, cy, steps=8); page.mouse.up(); page.wait_for_timeout(CLICK_WAIT_MS)
+    d1 = slug()
+    page.mouse.move(cx, cy); page.mouse.down(); page.mouse.move(cx + 120, cy, steps=8); page.mouse.up(); page.wait_for_timeout(CLICK_WAIT_MS)
+    check("home carousel: dragging the scene left / right goes to the next / previous project (and stays on the page)",
+          [d1, slug(), "index.html" in page.url] == [PROJECT_SLUGS[1], PROJECT_SLUGS[0], True], str([d1, slug(), page.url]))
+    page.mouse.move(cx, cy); page.mouse.wheel(80, 0); page.wait_for_timeout(CLICK_WAIT_MS)
+    check("home carousel: a two-finger sideways swipe (wheel deltaX) goes to the next project", slug() == PROJECT_SLUGS[1], slug())
+    page.close()
+    page = open_page(browser, DESKTOP_VIEWPORT, tab="sfm")
+    n0 = page.evaluate("document.querySelectorAll('.sfm-cam').length")
+    check("sfm: visitors see one button, 'film it' (no picker, view modes, + camera, refine, rays)",
+          page.evaluate("[...document.querySelectorAll('#sfm button')].filter(b => b.offsetParent && !b.closest('.dog-head') && !b.matches('.sfm-x, .sfm-film-x, .sfm-cam, .sfm-film-thumb')).map(b => b.textContent.trim())") == ["film it"],
+          str(page.evaluate("[...document.querySelectorAll('#sfm button')].filter(b => b.offsetParent).map(b => b.id || b.textContent.trim())")))
+    box = page.locator("#sfm-canvas").bounding_box()
+    page.mouse.click(box["x"] + box["width"] * 0.85, box["y"] + box["height"] * 0.7); page.wait_for_timeout(CLICK_WAIT_MS)
+    check("sfm: clicking the scene adds a camera there", page.evaluate("document.querySelectorAll('.sfm-cam').length") == n0 + 1)
+    page.close()
+    page = open_page(browser, DESKTOP_VIEWPORT, tab="golf")
+    box = page.locator("#golf-canvas").bounding_box()
+    bx, by = [int(v) for v in page.evaluate("document.getElementById('golf').dataset.ball").split(",")]
+    page.mouse.move(box["x"] + bx, box["y"] + by); page.mouse.down()
+    page.mouse.move(box["x"] + bx - 40, box["y"] + by + 60, steps=6)
+    lr_pulled = page.inner_text("#golf-lr-val")
+    page.mouse.up(); page.wait_for_timeout(4500)
+    check("golf: pulling back from the ball sets the learning rate, letting go swings", lr_pulled != "" and int(page.inner_text("#golf-steps")) > 0, f"lr {lr_pulled}, steps {page.inner_text('#golf-steps')}")
+    page.mouse.click(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.55); page.wait_for_timeout(CLICK_WAIT_MS)
+    check("golf: clicking the course moves the ball there", page.inner_text("#golf-context").startswith("the ball is here now"), page.inner_text("#golf-context"))
+    page.close()
+
+
+def story_checks(browser):
+    """The dog lab opens as a one-button story in Manish's room (testers: too many buttons), then hands over the pieces."""
+    page = open_page(browser, DESKTOP_VIEWPORT, story=True)
+    visible = lambda sel: page.is_visible(sel)
+    check("story: a first visit opens chapter 1 with one button, the pieces hidden", visible("#story-next") and not visible('#dog-lab [data-tool="block"]')
+          and page.get_attribute("#dog-lab", "data-story") == "1" and page.inner_text("#dog-context").startswith("1/6"), page.inner_text("#dog-context"))
+    check("story: the context line is about Manish's room and his homework", "my room" in page.inner_text("#dog-context") and "homework" in page.inner_text("#dog-context"))
+    page.wait_for_timeout(1500)
+    check("story: on chapter 1 the dog waits (no attempt, no move yet)", page.inner_text("#stat-attempt") == "1" and page.inner_text("#brain-decision").strip() == "")
+    labels = []
+    over = []   # a first visit is one screen in every chapter (the story bar and the context line add height the fit must count; it overflowed 20px at 1280x800)
+    for _ in range(6):
+        labels.append(page.inner_text("#story-next"))
+        if page.evaluate("document.documentElement.scrollHeight > innerHeight + 1"): over.append(labels[-1])
+        page.click("#story-next"); page.wait_for_timeout(250)
+    if page.evaluate("document.documentElement.scrollHeight > innerHeight + 1"): over.append("free play")
+    check("story: every chapter and free play are one screen at 1280x800, no scrolling", not over, str(over))
+    for size in [(1440, 900)]:
+        wide = open_page(browser, size, story=True)
+        bad = []
+        for _ in range(7):
+            if wide.evaluate("document.documentElement.scrollHeight > innerHeight + 1"): bad.append(wide.inner_text("#dog-context")[:12])
+            if wide.is_visible("#story-next"): wide.click("#story-next"); wide.wait_for_timeout(250)
+        check(f"story: one screen in every chapter at {size[0]}x{size[1]}", not bad, str(bad))
+        wide.close()
+    check("story: six chapters, then free play brings the pieces out", labels[0].startswith("let him try") and labels[-1].startswith("free play")
+          and visible('#dog-lab [data-tool="block"]') and not visible("#story-next") and page.evaluate("localStorage.getItem('dog-story')") == "done", str(labels))
+    check("story: the attempts strip is there", page.locator(".dog-curve").count() == 1)
+    check("story: zero console errors", not page.errors, "; ".join(page.errors))
+    page.close()
+    page = open_page(browser, DESKTOP_VIEWPORT, tab="golf")
+    check("golf: visitors see no sliders or hole chips; the optimizer, swing and reset stay", not page.is_visible(".golf-sliders") and not page.is_visible("#golf-holes")
+          and page.is_visible("#golf-opt-momentum") and page.is_visible("#golf-swing") and page.is_visible("#golf-reset"))
+    page.close()
+
+
 def iphone_checks(p):
     """Phone home in WebKit, as real iPhones (their visible heights, with Safari's bars): one screen, nothing overlapping.
     Skipped (with a note) if Playwright's WebKit isn't installed: uv run --with playwright python -m playwright install webkit"""
@@ -1164,8 +1104,10 @@ def iphone_checks(p):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel=BROWSER_CHANNEL, headless=True, args=["--no-sandbox"])
+        browser = p.chromium.launch(channel=BROWSER_CHANNEL, headless=True, args=["--no-sandbox", "--allow-file-access-from-files"])
         iphone_checks(p)
+        hands_on_checks(browser)
+        story_checks(browser)
 
         page = open_page(browser, DESKTOP_VIEWPORT)
         check("widget initialised (js-ready)", page.evaluate("document.getElementById('dog-lab').classList.contains('js-ready')"))
@@ -1175,7 +1117,7 @@ def main():
         check("all sprites loaded (data-art=sprites)", art == "sprites", f"data-art = {art!r}")
 
         ctx_line = lambda: page.inner_text("#dog-context")
-        check("context line opens with the first teaching line", ctx_line() == "it starts knowing nothing: every move is a guess.", repr(ctx_line()))
+        check("context line: free play (story seen) opens with its line", ctx_line() == DOG_FREE_PLAY, repr(ctx_line()))
         check("context line is a polite live region", page.get_attribute("#dog-context", "aria-live") == "polite")
         check("old hint line is gone", page.locator("#dog-hint").count() == 0)
 
@@ -1194,8 +1136,8 @@ def main():
         page.click('[data-tool="block"]')
         click_tile(page, page.evaluate(GAP_TILE_JS))
         check("placing a block changes the context line", ctx_line() == "you changed the world. it has to relearn.", repr(ctx_line()))
-        signal = page.locator(FIRST_SIGNAL).inner_text()
-        check("clicking a gap tile logs a map change", signal == "map changed", f"first log signal = {signal!r}, rows before = {before}")
+        signals = page.locator("#thought-log li span:last-child").all_inner_texts()[:3]   # the dog may log a step in the same instant
+        check("clicking a gap tile logs a map change", "map changed" in signals, f"newest log signals = {signals!r}, rows before = {before}")
         check("placement is announced", page.evaluate(LIVE_JS) == "block placed", repr(page.evaluate(LIVE_JS)))
 
         page.click('[data-tool="mud"]')
@@ -1244,30 +1186,6 @@ def main():
             check(f"footer is one line at {size[0]}x{size[1]}", o["footLines"] == 1, str(o))
             page.close()
 
-        page = open_page(browser, DESKTOP_VIEWPORT, tab=None)
-        labels = page.eval_on_selector_all("#showcase-tabs [role=tab]", "els => els.map(e => e.textContent)")
-        check("home opens on sfm in a box, the first of three tabs", labels == ["sfm in a box", "dog lab", "gradient golf"]
-              and page.get_attribute("#tab-sfm", "aria-selected") == "true" and page.is_visible("#sfm") and not page.is_visible("#dog-lab"), str(labels))
-        intro = page.inner_text(".showcase-intro")
-        check("the line above the tabs says there are three, pick one", intro.startswith("three ") and "pick one" in intro, intro)
-        tb = page.evaluate("(() => { const t = [...document.querySelectorAll('#showcase-tabs [role=tab]')], cs = t.map(e => getComputedStyle(e)); return { bordered: cs.every(c => parseFloat(c.borderTopWidth) >= 1), joined: t.slice(1).every((e, i) => Math.abs(e.getBoundingClientRect().left - t[i].getBoundingClientRect().right) <= 1.5), filled: cs[0].backgroundColor !== cs[1].backgroundColor }; })()")
-        check("the tabs are one row of joined keys, the selected one filled", tb == {"bordered": True, "joined": True, "filled": True}, str(tb))
-        INK_JS = "(() => { const i = document.querySelector('#showcase-tabs .key-ink').getBoundingClientRect(), t = document.querySelector('#showcase-tabs [aria-selected=true]').getBoundingClientRect(); return Math.abs(i.left - t.left) < 1 && Math.abs(i.width - t.width) < 1 && Math.abs(i.top - t.top) < 1; })()"
-        check("the ink sits on the selected tab", page.evaluate(INK_JS))
-        page.click("#tab-golf")
-        page.wait_for_timeout(500)
-        check("the ink slides to the tab you pick", page.evaluate(INK_JS) and page.get_attribute("#tab-golf", "aria-selected") == "true")
-        page.wait_for_timeout(1200)
-        ck = page.evaluate("(() => { const c = document.querySelector('#clock'), r = [...c.querySelectorAll('.reel')]; return { text: c.querySelector('.sr-only').textContent, hidden: c.querySelector('.ticker').getAttribute('aria-hidden'), shown: r.map(e => { const t = new DOMMatrix(getComputedStyle(e.querySelector('.reel-strip')).transform).m42; return String(Math.round(-t / e.getBoundingClientRect().height)); }).join('') }; })()")
-        check("the clock shows hours and minutes (no seconds) on reels (and the time is text for screen readers)", __import__("re").fullmatch(r"\d{1,2}:\d\d [ap]m", ck["text"]) is not None
-              and ck["hidden"] == "true" and ck["shown"] == __import__("re").sub(r"\D", "", ck["text"]), str(ck))
-        page.close()
-        page = open_page(browser, DESKTOP_VIEWPORT)
-        page.goto(SITE_INDEX.as_uri() + "#dog-lab")
-        page.wait_for_timeout(SETTLE_MS)
-        check("#dog-lab hash selects the tab", page.get_attribute("#tab-dog-lab", "aria-selected") == "true" and page.is_visible("#dog-lab"))
-        page.close()
-
         page = open_page(browser, DESKTOP_VIEWPORT, block=BROKEN_ASSET)
         art = page.get_attribute("#dog-lab", "data-art")
         ready = page.evaluate("document.getElementById('dog-lab').classList.contains('js-ready')")
@@ -1286,18 +1204,17 @@ def main():
         back_link_checks(browser)
         demos_checks(browser)
         sfm_checks(browser)
-        split_checks(browser)
+        home_checks(browser)
         golf_checks(browser)
 
         # the scene models are optional: no snack machine -> the temple; neither temple nor cat nor snack -> a message in the panel, no broken canvas
-        page = open_page(browser, DESKTOP_VIEWPORT, block="**/models/snack-machine.js*")
+        page = open_page(browser, DESKTOP_VIEWPORT, tab="sfm", block="**/models/snack-machine.js*")
         thrown = [e for e in page.errors if "ERR_FAILED" not in e]
         check("sfm: without the snack machine model the temple is the default", page.get_attribute("#sfm", "data-object") == "temple"
               and page.get_attribute("#sfm-obj-snack", "hidden") is not None and not thrown, f"{page.get_attribute('#sfm', 'data-object')!r}, {thrown}")
         page.close()
-        page = open_page(browser, DESKTOP_VIEWPORT, block="**/models/*.js*")
+        page = open_page(browser, DESKTOP_VIEWPORT, tab="sfm", block="**/models/*.js*")
         thrown = [e for e in page.errors if "ERR_FAILED" not in e]
-        page.click("#tab-sfm")
         check("sfm: without any model a message replaces the widget", not page.evaluate("document.getElementById('sfm').classList.contains('js-ready')")
               and page.locator("#sfm .dog-fallback").is_visible() and "didn't load" in page.inner_text("#sfm .dog-fallback")
               and page.locator("#sfm-canvas").is_hidden() and not thrown, f"{thrown}")

@@ -28,6 +28,7 @@
   --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --pad-x: clamp(24px, 4.4vw, 64px);
+  --ui: .2s ease;   /* the one hover / focus / selected-state transition for every key, button and link; presses dip in .08s */
 }
 
 /* dark palette: when the OS asks for it (unless the visitor forced light), or when the visitor forced it. js/theme.js sets html[data-theme]. */
@@ -91,7 +92,7 @@ ul { list-style: none; }
 a { color: inherit; text-decoration-color: var(--ink-4); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-color: currentColor; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 3px; border-radius: 1px; }
+:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 3px; }   /* (no border-radius here: it squared the pills and round buttons when focused) */
 b { font-weight: inherit; }
 
 /* ───────── viewport frame ───────── */
@@ -110,6 +111,7 @@ b { font-weight: inherit; }
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;   /* masthead, stage, footer */
   padding: 44px var(--pad-x) 34px;
+  grid-template-columns: minmax(0, 1fr);   /* else the implicit auto column grows to a wide demo canvas (iPhone: sideways scroll) */
 }
 
 /* ───────── header: who (left), nav keys + links (right) ───────── */
@@ -125,8 +127,8 @@ b { font-weight: inherit; }
 .brand { font-size: 18px; line-height: 32px; text-decoration: none; }   /* slim header: the name, on the keys' line */
 .brand:hover { text-decoration: underline; }
 .brand-me, .brand-role, .brand-avail { display: none; }
-.proj-pos { color: var(--ink-3); }   /* "· 2 of 8" after the back link */   /* phones only: there every page's header matches home's */
-.preview-dots, .preview-hint { display: none; }
+.proj-pos { color: var(--ink-3); }   /* "· 2 of 8" after the back link */
+.preview-dots, .preview-hint { display: none; }   /* phones only: there every page's header matches home's */
 .top-r { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .keys { display: flex; gap: 6px; position: relative; }
 .key {
@@ -135,10 +137,10 @@ b { font-weight: inherit; }
   border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 1px 0 var(--line);
 }
 .key:hover { border-color: var(--ink-3); color: var(--ink); }
-.key, .tab { position: relative; z-index: 1; transition: color .2s, transform .08s; }
-.key:active, .tab:active { transform: translateY(2px); box-shadow: none; }   /* every key dips when pressed: nav, expand, the demo tabs */
-/* the selected key's ink is one .key-ink that slides between keys (keyInk() in js/site.js): the demo tabs and home/projects/demos */
-.has-ink > .key[aria-current="page"], .has-ink > .tab[aria-selected="true"] { background: transparent; z-index: 3; }
+.key { position: relative; z-index: 1; }
+.key:active { transform: translateY(2px); box-shadow: none; }   /* every key dips when pressed */
+/* the selected key's ink is one .key-ink that slides between keys (keyInk() in js/site.js): home / projects / demos */
+.has-ink > .key[aria-current="page"] { background: transparent; z-index: 3; }
 .key-ink { position: absolute; left: 0; top: 0; z-index: 2; background: var(--ink); pointer-events: none; }
 .ink-ready > .key-ink { transition: transform .3s cubic-bezier(.3, .7, .2, 1), width .3s cubic-bezier(.3, .7, .2, 1), border-radius .3s; }
 .key[aria-current="page"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
@@ -177,7 +179,7 @@ b { font-weight: inherit; }
 .theme-sw .knob {
   position: absolute; top: 2px; left: 2px; width: var(--k); height: var(--k); border-radius: 50%;
   display: grid; place-items: center; background: var(--paper); color: var(--amber-left);
-  transition: transform 150ms ease;
+  transition: transform var(--ui);
 }
 .theme-sw .moon, :root[data-theme="dark"] .theme-sw .sun { display: none; }
 :root[data-theme="dark"] .theme-sw .moon { display: block; }
@@ -267,22 +269,22 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .card p { margin-top: 6px; line-height: 1.5; }
 .card .proj-meta { margin-top: 2px; }
 .card > a { display: inline-block; margin-top: 8px; font: 12px/1.6 var(--mono); color: var(--accent-text); }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   main h1 { font-size: 28px; }
 }
 
 /* ───────── two columns ───────── */
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: "intro dog" "work dog";
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);   /* intro and projects on the left, his journey on the right */
+  grid-template-areas: "intro journey" "work journey";
   grid-template-rows: auto minmax(0, 1fr);   /* the list takes what is left and scrolls inside itself */
   align-content: start;
   padding-top: clamp(28px, 7vh, 72px);
   column-gap: clamp(32px, 5vw, 80px);
   row-gap: 30px;
 }
-.intro { grid-area: intro; max-width: 34em; }
+.intro { grid-area: intro; max-width: 34em; align-self: baseline; }   /* shares its first baseline with .journey's heading */
 .intro p + p { margin-top: 0.8em; }
 .point { color: var(--accent-text); }
 
@@ -290,7 +292,7 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .work h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--ink-2); margin-bottom: 8px; }
 .work-all { margin-left: 10px; font: normal 12px/1 var(--mono); color: var(--accent-text); }
 .work-body { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 32px; max-width: 34em; min-height: 0; }
-.project-list { min-height: 0; overflow-y: auto; padding-right: 2px; }   /* scrolls only when 7 rows do not fit */
+.project-list { min-height: 0; overflow-y: auto; padding-right: 2px; }   /* scrolls only when the rows do not fit */
 
 .project-list li { border-top: 1px solid var(--line); }
 .project-list li:last-child { border-bottom: 1px solid var(--line); }
@@ -302,60 +304,48 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .project-list .row.is-active span, .project-list a.row:hover span { color: var(--ink); }
 .project-list .row.is-active { text-decoration: underline; text-decoration-color: var(--ink-3); }
 
-.preview { display: flex; flex-direction: column; min-width: 0; }   /* as tall as the list beside it: hovering never moves the page */
+.preview { display: flex; flex-direction: column; min-width: 0; }   /* the carousel below fills it */
 .preview-title { font-size: 16px; line-height: 1.3; }
 .preview-desc { font-size: 14px; line-height: 1.45; color: var(--ink-2); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }   /* one-liners are longer than the old blurbs; the page has the rest */
 .preview-tags { font: 11px/1.6 var(--mono); color: var(--ink-3); margin-top: 4px; }
 .preview .emblem { flex: 1; min-height: 110px; width: 100%; margin-top: 8px; display: block; view-transition-name: emblem; }   /* the project's voxel emblem (js/emblem.js) */
-@media (min-width: 600px) { @container (max-width: 560px) { .preview { display: none; } .work-body { grid-template-columns: minmax(0, 1fr); } } }   /* expanded showcase or a narrow desktop column: no room for a preview (phones get it stacked) */
-/* Wide enough: the bricelab-style index. The emblem fills the whole projects area; the list is a small numbered index in its top-left
-   corner; the project's label sits top-right with a leader line toward the shape, and "→ view project" (the shape itself is a link too). */
-.preview-go, .row-meta, .preview-step { display: none; }
-@container (min-width: 561px) {   /* in the site's own voice: lowercase mono, "·" separators, the selected one underlined, serif titles */
-  .work .work-body { position: relative; display: block; max-width: none; flex: 1; min-height: 250px; }
-  .work .project-list { position: absolute; left: 0; top: 0; z-index: 2; width: clamp(13em, 30cqw, 17em); counter-reset: p; overflow: visible; }
-  .work .project-list li, .work .project-list li:last-child { border: 0; }
-  .work .project-list .row { display: block; padding: 4px 0 5px 12px; border-left: 2px solid var(--line); font-size: 15px; line-height: 1.3; color: var(--ink-2); text-decoration: none; transition: border-color .2s, color .2s; }
-  .work .project-list .row::before { counter-increment: p; content: "0" counter(p); font: 11px/1 var(--mono); color: var(--ink-4); margin-right: 8px; }
-  .work .project-list .row-arrow { display: none; }
-  .work .project-list .row-meta { display: block; margin-top: 1px; font: 11px/1.5 var(--mono); color: var(--ink-3); }
-  .work .project-list a.row:hover { color: var(--ink); border-left-color: var(--ink-3); }
-  .work .project-list .row.is-active { color: var(--ink); border-left-color: var(--accent); }
-  .work .preview { position: absolute; inset: 0; display: block; }
-  .work .preview .emblem { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; --fit: .46; }   /* --fit: the share of the width the shape may use */
-  .work .preview-label { position: absolute; right: 0; top: 2px; width: clamp(11em, 27cqw, 14.5em); z-index: 1; }
-  .work .preview-title { font-size: 18px; line-height: 1.25; min-height: 2.5em; }
-  .work .preview-desc { font-size: 14px; margin-top: 4px; -webkit-line-clamp: 4; min-height: 5.8em; }   /* a fixed height, so prev / next never move */
-  .work .preview-tags { margin-top: 6px; }
-  .work .preview-go { display: inline-block; margin-top: 4px; font: 12px/1.6 var(--mono); color: var(--accent-text); text-decoration: none; }
+@media (min-width: 600px) { @container (max-width: 560px) { .preview { display: none; } .work-body { grid-template-columns: minmax(0, 1fr); } .work .project-list { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; } } }   /* a narrow column: no room for a preview (phones get it stacked) */
+.preview-go, .row-meta { display: none; }
+/* The carousel (Manish's testers found the index and hover-to-preview confusing): one big animated emblem with ‹ › beside it,
+   its title, one-liner, tags and "view project →" under it, and a row of named tabs to jump; clicked, never hovered. The list of
+   links stays for screen readers. It plays on its own until the visitor touches it (js/site.js). */
+.project-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.preview-tabs { display: none; }
+@container (min-width: 561px) {
+  .work .work-body { display: flex; flex-direction: column; flex: 1; max-width: none; min-height: 260px; }
+  .work .preview { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(120px, 1fr) auto auto; justify-items: center; text-align: center; }
+  .work .stage-box { position: relative; width: 100%; height: 100%; min-height: 0; }
+  .work .stage-box .emblem { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; contain: size; --fit: .9; }   /* the projects lead the page (his ask): the emblem fills more of its stage
+  .work .preview-label { max-width: 34em; }
+  .work .preview-title { min-height: 1.25em; font-size: 23px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .work .preview-desc { font-size: 14px; margin-top: 2px; -webkit-line-clamp: 2; height: 2.9em; }   /* always two lines tall: the stage, arrows and tabs never move */
+  .work .preview-meta { margin-top: 4px; font: 11px/1.6 var(--mono); color: var(--ink-3); }
+  .work .preview-go { display: inline; margin-left: 14px; color: var(--accent-text); text-decoration: none; }
   .work .preview-go:hover { text-decoration: underline; }
-  .work .preview-step { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: 12px/1.6 var(--mono); color: var(--ink-3); }
-  .work .preview-step button { font: inherit; color: var(--ink-2); padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); box-shadow: 0 1px 0 var(--line); cursor: pointer; }
-  .work .preview-step button:hover { border-color: var(--ink-3); color: var(--ink); }
-  .work .preview-step button:active { transform: translateY(2px); box-shadow: none; }
-  .work .preview-label::before { content: ""; position: absolute; right: calc(100% + 8px); top: 12px; width: 56px; height: 1px; background: var(--ink-4); transform-origin: right center; transform: rotate(-16deg); }   /* the leader line */
+  .work .preview-tabs { min-height: 25px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+  .ptab { font: 11px/1 var(--mono); color: var(--ink-2); padding: 6px 10px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); }
+  .ptab:hover { color: var(--ink); border-color: var(--ink-3); }
+  @media (max-width: 1099px) { .work .preview-tabs { gap: 4px; } .ptab { padding: 6px 7px; } }   /* 6 tabs stay on one row at 1024px */
+  .ptab[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 }
+.stage-arrow {   /* ‹ › right beside the scene: big pixel chevrons on a key, like the voxels and the nav keys */
+  position: absolute; top: 42%; transform: translateY(-50%); z-index: 2; width: 52px; height: 52px; border-radius: 8px;
+  display: grid; place-items: center; border: 1px solid var(--line); background: var(--paper); color: var(--ink-2);
+  box-shadow: 0 3px 0 var(--line);
+}
+.stage-arrow svg { display: block; }
+.stage-arrow:hover { color: var(--ink); border-color: var(--ink-3); }
+.stage-arrow:active { transform: translateY(calc(-50% + 3px)); box-shadow: none; }
+#preview-prev.stage-arrow { left: 6%; } #preview-next.stage-arrow { right: 6%; }
+
 
 /* ───────── dog widget ───────── */
-.showcases { grid-area: dog; align-self: start; min-width: 0; }
-.showcase-intro { font-size: 15px; font-style: italic; line-height: 1.35; color: var(--ink-2); margin-bottom: 6px; }
-.tabrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 6px; }
-.tabs { display: flex; position: relative; }   /* the three tabs read as one row of joined keys: a choice of three */
-.key-icon { display: inline-block; vertical-align: -1px; }
-@media (max-width: 1219px) {   /* the split column is too narrow for three tabs + "expand": icon only (the word stays for screen readers) */
-  .split-toggle .key-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-.key-sm { display: inline-block; height: 22px; margin: -2px 0; padding: 0 7px; font-size: 11px; line-height: 20px; white-space: nowrap; }   /* the nav key, smaller; the negative margin keeps the tab row's height */
-.tab {   /* three tabs and the expand toggle share one line at the narrowest split */
-  height: 24px; padding: 0 9px; font: 11px/22px var(--mono); color: var(--ink-2); white-space: nowrap;
-  background: var(--paper); border: 1px solid var(--line); box-shadow: 0 1px 0 var(--line);
-}
-.tab + .tab { margin-left: -1px; }
-.tab:first-child { border-radius: 4px 0 0 4px; }
-.tab:last-of-type { border-radius: 0 4px 4px 0; }
-.tab:hover { border-color: var(--ink-3); color: var(--ink); }
-.tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-@media (prefers-reduced-motion: reduce) { .ink-ready > .key-ink, .key, .tab { transition: none; } .tab:active, .key:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ink-ready > .key-ink { transition: none; } }
 .dog { min-width: 0; }
 /* fallback is the default; dog.js adds .js-ready once the widget actually runs */
 .dog-fallback { font-style: italic; color: var(--ink-2); max-width: 28em; }
@@ -402,10 +392,6 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
   background: var(--band); border-left: 2px solid var(--accent);
 }
 .toolbox { font: 12px/1.6 var(--mono); color: var(--ink-3); margin-top: 10px; }
-.toolbox button { color: var(--ink-2); padding: 2px 1px; }
-.toolbox button:hover { color: var(--ink); }
-.toolbox button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
-.toolbox .new-day { margin-left: 22px; }
 
 .dog-stats { font: 11px/1.6 var(--mono); color: var(--ink-3); margin-top: 10px; }
 .dog-stats span { cursor: help; }
@@ -430,9 +416,6 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .sfm-split { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: flex-start; }
 .sfm-pane { min-width: 0; }
 .sfm-cap { font: 11px/18px var(--mono); color: var(--ink-3); }
-.sfm-objs button { color: var(--ink-2); padding: 0 1px; }
-.sfm-objs button:hover { color: var(--ink); }
-.sfm-objs button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
 .sfm-objs[hidden] { display: none; }
 .sfm-scene { position: relative; }
 #sfm-canvas, #sfm-thumbs, #sfm-recon { display: block; }
@@ -453,9 +436,6 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .sfm-recon:active { cursor: grabbing; }
 .sfm-recon:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .sfm-modes { font: 11px/1.6 var(--mono); color: var(--ink-3); margin-top: 2px; }
-.sfm-modes button { color: var(--ink-2); padding: 1px 1px; }
-.sfm-modes button:hover { color: var(--ink); }
-.sfm-modes button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
 .sfm-cam {   /* a real, focusable button over each drawn camera */
   position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px;
   border-radius: 50%; cursor: grab; touch-action: none;
@@ -467,12 +447,12 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
   font: 11px/13px var(--mono); text-align: center; color: var(--ink-2);
 }
 .sfm-x:hover { color: var(--ink); border-color: var(--ink); }
-.toolbox button:disabled { color: var(--ink-3); text-decoration: line-through; cursor: default; }
+.toolbox button:disabled { color: var(--ink-3); text-decoration: none; opacity: .45; cursor: default; }
 
 /* ───────── gradient golf (reuses the dog widget's and the sfm's classes) ───────── */
 .golf .dog-context { min-height: 50px; }   /* two lines reserved, so a result never moves the course */
 #golf-canvas { display: block; }
-.golf:not([data-wide]) #golf-holes { font-size: 10px; }   /* five holes on one line at the narrowest split: separators become gaps */
+.golf:not([data-wide]) #golf-holes { font-size: 10px; }   /* five holes on one line in the narrow column: separators become gaps */
 .golf:not([data-wide]) #golf-holes span { display: none; }
 .golf:not([data-wide]) #golf-holes button { margin-right: 8px; }
 .golf .dog-stats, .golf .toolbox { margin-top: 6px; }
@@ -533,20 +513,16 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
   .page { height: auto; min-height: 100vh; padding-top: 48px; }
   .stage {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "intro" "work" "dog";   /* stacked: the projects come before the demos */
+    grid-template-areas: "intro" "work" "journey";   /* stacked: the projects come before the journey */
     row-gap: 32px; padding: 28px 0 36px;
   }
-  .point { display: none; }   /* the arrow pointed at the dog beside the intro; stacked, the dog is far below */
-  .intro, .work, .showcases { align-self: auto; }
+  .point { display: none; }   /* the dog-lab link's arrow points right, at the journey beside the intro; stacked, there is nothing beside it */
+  .intro, .work { align-self: auto; }
   .tip { right: auto; left: 0; }
 }
-/* two columns, resizable: js/split.js sets --l and --r (fr values). Below 1100px there is no divider and the plain halves above apply. */
+/* wide desktop: two columns with a wider gap, and the left side leads (bigger type) */
 @media (min-width: 1100px) {
-  .stage {
-    grid-template-columns: minmax(0, var(--l, 68fr)) 44px minmax(0, var(--r, 32fr));
-    grid-template-areas: "intro sep dog" "work sep dog";
-    column-gap: 0;
-  }
+  .stage { column-gap: clamp(40px, 4.5vw, 80px); }
   /* the left side leads: scale it up to its column (type sizes track the viewport between 1280 and 1440) */
   .me { width: clamp(96px, 7.8vw, 104px); height: clamp(96px, 7.8vw, 104px); }
   .masthead h1 { font-size: clamp(38px, 3.1vw, 44px); line-height: 1.12; }
@@ -560,40 +536,23 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
   .work-body { max-width: 38em; column-gap: clamp(28px, 2.6vw, 40px); }
   .project-list .row { font-size: clamp(16px, 1.3vw, 18px); padding: 7px 2px; }
   .project-list .row span { font-size: 13px; }
-  .preview-title { font-size: clamp(16px, 1.2vw, 17px); }
+  .preview-title, .work .preview-title { font-size: clamp(20px, 1.6vw, 24px); }   /* the project title leads the page */
   .preview-desc { font-size: clamp(14px, 1.1vw, 15px); }
   .preview-tags { font-size: 12px; }
-  .split {
-    grid-area: sep; position: relative; cursor: col-resize; touch-action: none; user-select: none;
-  }
-  .split::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; margin-left: -0.5px; background: var(--line); }
-  .split .grip {
-    position: absolute; top: 50%; left: 50%; width: 14px; height: 30px; margin: -15px 0 0 -7px;
-    display: grid; place-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 7px;
-    font: 12px/1 var(--mono); color: var(--ink-3);
-  }
-  .split:hover::before, .split.is-drag::before, .split:focus-visible::before { background: var(--accent); }
-  .split:hover .grip, .split.is-drag .grip, .split:focus-visible .grip { color: var(--ink); border-color: var(--accent); }
-  .split:focus-visible { outline: none; }
-  .split:focus-visible .grip { outline: 1.5px solid var(--accent); outline-offset: 2px; }
   .sfm-split { flex-wrap: nowrap; }                /* never stack on desktop: js/sfm.js shrinks the canvases to fit */
   .sfm-pane { flex: 1 1 0; }                         /* equal halves; captions wrap instead of widening the pane */
   .sfm-pane { container-type: inline-size; }
-  @container (max-width: 200px) {   /* a narrow split: the picker keeps one line, separators and all */
+  @container (max-width: 200px) {   /* a narrow pane: the picker keeps one line, separators and all */
     .sfm-cap { font-size: 10px; }
-    .sfm-objs button { padding: 0; }
   }
-  @container (max-width: 165px) {   /* the narrowest split: separators become gaps */
+  @container (max-width: 165px) {   /* the narrowest pane: separators become gaps */
     .sfm-objs > span[aria-hidden] { display: none; }
     .sfm-objs button { margin-right: 6px; }
     .sfm-objs button:last-child { margin-right: 0; }
   }
   @container (max-width: 280px) { .sfm-lead { display: none; } }   /* narrow pane: keep each caption on one line (the canvases' labels say the rest) */
 }
-@media (max-width: 1099px) {
-  .split, .split-toggle { display: none; }
-}
-/* two columns but the dog column wraps and gets tall: let the page scroll instead of the log running under the footer */
+/* two columns but the stacked layout gets tall: let the page scroll instead of running under the footer */
 @media (max-width: 1099px) and (max-height: 760px), (max-height: 720px) {
   html, body { height: auto; }
   body { overflow: auto; }
@@ -609,22 +568,16 @@ html.no-fit, html.no-fit body { height: auto; }   /* js/site.js: the content is 
 html.no-fit body { overflow: auto; }
 html.no-fit .page { height: auto; min-height: 100vh; }
 html.no-fit .stage { padding-bottom: 14px; }
-@media (max-width: 900px) {
-  .work-body { grid-template-columns: minmax(0, 1fr); }
-  .preview { display: none; }   /* no hover on a phone or tablet; the rows open the pages */
-}
 @media (max-width: 520px) {
   .foot { flex-wrap: wrap; }
-  .toolbox .new-day { display: block; margin-left: 0; }   /* six pieces fill the row; new day gets its own */
   .coords { display: none; }   /* no cursor on phones */
 }
 
 /* ───────── touch and phones: every control is a 44px tap target (same type size, more padding) ───────── */
 @media (pointer: coarse), (max-width: 599px) {
-  .key, .top-links a, .brand, .tab, .split-toggle, .toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button, .credits-btn,
+  .key, .top-links a, .brand, .toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button, .credits-btn,
   .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .proj-link a, .work-all, .card h2 a, .card > a, .demo-rel a { min-height: 44px; }   /* buttons centre their text by themselves */
   .top-links a, .brand, .back a, .proj-pn a, .proj-talk a, .proj-meta a, .proj-pdf a, .proj-link a, .work-all, .card h2 a, .card > a, .demo-rel a { display: inline-flex; align-items: center; }
-  .tab { padding: 0 12px; }
   .project-list .row { padding-block: 10px; }
   .help-btn, .theme-sw { position: relative; }
   .help-btn::after, .theme-sw::after { content: ""; position: absolute; inset: -13px; }   /* round controls keep their size; the hit area grows */
@@ -642,23 +595,6 @@ html.no-fit .stage { padding-bottom: 14px; }
 }
 .rise { opacity: 0; transition: opacity .5s ease; }   /* js/reveal.js: fades in as it comes into view; no movement, so the page never seems to shift while you scroll */
 .rise.in { opacity: 1; }
-
-/* Phone: the same projects section, stacked. The emblem on top (swipe it left or right, or use prev / next), its label under it,
-   then the list to jump straight to one. js/site.js does the swipe. */
-@media (max-width: 599px) {
-  .stage .showcases { display: none; }   /* phone home: no demos (they pause when hidden); the "demos" key still opens their own pages */
-  .work .work-body { display: flex; flex-direction: column; }
-  .work .preview { display: flex; flex-direction: column; order: -1; margin-bottom: 18px; }
-  .work .preview .emblem { order: -1; width: 100%; height: 230px; margin: 0; touch-action: pan-y; }   /* the shape first, its label under it */   /* vertical drags still scroll the page */
-  .work .preview-title { font-size: 19px; line-height: 1.25; margin-top: 4px; }
-  .work .preview-desc { font-size: 15px; margin-top: 4px; }
-  .work .preview-tags { margin-top: 6px; }
-  .work .preview-go { display: inline-block; margin-top: 4px; font: 13px/2.2 var(--mono); color: var(--accent-text); }
-  .work .preview-step { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font: 12px/1.6 var(--mono); color: var(--ink-3); }
-  .work .preview-step button { font: inherit; color: var(--ink-2); min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); box-shadow: 0 1px 0 var(--line); }
-  .work .preview-step button:active { transform: translateY(2px); box-shadow: none; }
-  .work .project-list { display: none; }   /* no list on a phone: swipe (or prev / next) through the projects; "all 8 →" has the full list */
-}
 
 /* ───────── phones: one header on every page, home on one screen (Manish: "it should be one page", "recruiter friendly") ─────────
    Every page's header on a phone: picture, name, role, availability (in green: the first thing a recruiter checks), resume as a filled
@@ -691,15 +627,20 @@ html.no-fit .stage { padding-bottom: 14px; }
   body.home .work h2 { margin-bottom: 2px; }
   body.home .work .work-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   body.home .work .preview { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(70px, 1fr) auto auto;
-    grid-template-areas: "t t" "d d" "e e" "dots dots" "hint go"; column-gap: 10px; margin: 0; }
+    grid-template-areas: "t t" "d d" "e e" "dots dots" "hint go"; column-gap: 10px; margin: 0; text-align: left; justify-items: stretch; }
   body.home .work .preview-label { display: contents; }
-  body.home .work .preview-title { grid-area: t; font-size: 17px; line-height: 1.25; margin: 0; min-height: 0; }
-  body.home .work .preview-desc { grid-area: d; font-size: 14px; line-height: 1.4; -webkit-line-clamp: 2; margin-top: 2px; min-height: 0; }
-  body.home .work .preview .emblem { grid-area: e; order: 0; width: 100%; height: 100%; min-height: 0; contain: size; }   /* contain: its drawing size never pushes the slot (it overlapped the dots on real phones) */
-  body.home .work .preview-tags, body.home .work .preview-step { display: none; }
+  body.home .work .preview-title { grid-area: t; font-size: 17px; line-height: 1.25; margin: 0; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.home .work .preview-desc { grid-area: d; font-size: 14px; line-height: 1.4; -webkit-line-clamp: 2; margin-top: 2px; height: 2.8em; }   /* fixed: the scene and dots don't jump */
+  body.home .work .stage-box { grid-area: e; position: relative; min-height: 0; }
+  body.home .work .stage-box .emblem { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; contain: size; touch-action: pan-y; }   /* never pushes its slot (it overlapped the dots on real phones); vertical drags still scroll the page */
+  body.home .stage-arrow { width: 40px; height: 40px; top: 50%; }
+  body.home .stage-arrow svg { width: 10px; height: 16px; }
+  body.home #preview-prev.stage-arrow { left: 0; } body.home #preview-next.stage-arrow { right: 0; }
+  body.home .work .preview-meta { display: contents; }
+  body.home .work .preview-tags { display: none; }
   body.home .work .preview-dots { grid-area: dots; display: flex; justify-content: center; gap: 2px; margin-top: 6px; }
   body.home .work .dot { width: 22px; height: 22px; display: grid; place-items: center; }   /* the tap area round each dot */
-  body.home .work .dot::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: var(--ink-4); transition: width .25s, background .25s; }
+  body.home .work .dot::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: var(--ink-4); transition: width var(--ui), background-color var(--ui); }
   body.home .work .dot[aria-current="true"]::before { width: 16px; background: var(--ink); }
   body.home .work .preview-hint { grid-area: hint; display: block; align-self: center; font: 12px/1.6 var(--mono); color: var(--ink-3); }
   body.home .work .preview-go { grid-area: go; display: inline-flex; align-items: center; min-height: 40px; margin: 0; font: 13px/1.6 var(--mono); color: var(--accent-text); }
@@ -714,6 +655,10 @@ html.no-fit .stage { padding-bottom: 14px; }
     body.home .stage { row-gap: 8px; padding-top: 6px; }
     body.home .intro { font-size: 14px; }
     body.home .work .preview-desc { display: none; }
+  }
+  @media (max-width: 400px) {   /* the links keep one row even before the web font loads (the fallback is wider) */
+    .top-links { flex-wrap: nowrap; justify-content: space-between; column-gap: 4px; }
+    .top-links a { padding: 0 8px; }
   }
   @media (max-width: 359px) {
     .masthead h1, .brand-name { font-size: 20px; }
@@ -736,3 +681,151 @@ html.no-fit .stage { padding-bottom: 14px; }
   .proj-pdf { order: 7; }
   .proj-link { order: 8; }
 }
+
+/* sfm in a box: clicking the scene adds a camera on the ring at that side (js/sfm.js); "+ camera" itself is hidden from visitors (tests only) */
+#sfm-add { padding: 1px 9px; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent-text); box-shadow: 0 1px 0 var(--line); }
+#sfm-add:hover { background: var(--accent); color: var(--paper); }
+#sfm-add:active { transform: translateY(2px); box-shadow: none; }
+#sfm-canvas { cursor: copy; }
+
+/* ───────── demo controls are buttons ─────────
+   Testers read "snacks · temple · lucky cat", "+ camera · film it · refine" etc. as plain text. Every control in the demos is now a
+   key-like button (the same look as the home / projects / demos keys); the selected one is filled. The " · " separators go. */
+.toolbox, .sfm-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.sfm-objs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; vertical-align: middle; }
+.toolbox > span[aria-hidden], .sfm-objs > span[aria-hidden], .sfm-modes > span[aria-hidden] { display: none; }
+.toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button:not(.golf-swing) {
+  padding: 1px 9px; font: 11px/19px var(--mono); color: var(--ink-2); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--paper); box-shadow: 0 1px 0 var(--line);
+}
+.toolbox button:hover, .sfm-objs button:hover, .sfm-modes button:hover, .golf-actions button:not(.golf-swing):hover { color: var(--ink); border-color: var(--ink-3); }
+.toolbox button[aria-pressed="true"], .sfm-objs button[aria-pressed="true"], .sfm-modes button[aria-pressed="true"] {
+  background: var(--ink); color: var(--paper); border-color: var(--ink); text-decoration: none;
+}
+.toolbox button:active, .sfm-objs button:active, .sfm-modes button:active, .golf-actions button:not(.golf-swing):active { transform: translateY(1px); box-shadow: none; }
+.toolbox .new-day { margin-left: 10px; }
+
+/* over the shape on home: it grows a little and says "view project →", so it is plain the shape is the way in */
+.stage-box .emblem { transition: transform .35s cubic-bezier(.2, .8, .2, 1); transform-origin: 50% 42%; }
+.stage-box.is-hot .emblem { transform: scale(1.08); }
+.stage-hint {
+  position: absolute; left: 50%; top: 74%; transform: translate(-50%, 6px); z-index: 2; pointer-events: none; opacity: 0;
+  padding: 3px 10px; border-radius: 12px; background: var(--ink); color: var(--paper); font: 11px/1.6 var(--mono); white-space: nowrap;
+  transition: opacity var(--ui), transform var(--ui);
+}
+.stage-box.is-hot .stage-hint { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .stage-box .emblem, .stage-hint { transition: none; } }
+.sfm-objs button { padding: 0 6px; font-size: 10.5px; line-height: 18px; }   /* snacks / temple / lucky cat stay on one line in the narrow scene pane */
+
+/* ───────── the dog lab as a story (2026-12-01) ─────────
+   Testers: far too many buttons for someone here to see Manish's work. The dog lab opens as a story: one button, six short chapters
+   (js/dog.js STORY), then free play brings the pieces out. sfm keeps only "film it"; golf keeps its optimizer, swing and reset. */
+.story { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.story-pips { display: inline-flex; gap: 4px; }
+.story-pips i { width: 8px; height: 8px; border: 1px solid var(--ink-3); border-radius: 2px; }
+.story-pips i.done { background: var(--ink-3); }
+.story-pips i.on { background: var(--accent); border-color: var(--accent); }
+.story-next {
+  padding: 3px 16px; border-radius: 999px; background: var(--accent-text); color: var(--paper); font: 12px/20px var(--mono);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.story-next:hover { background: var(--ink); }
+.story-next:active { transform: translateY(2px); box-shadow: none; }
+.dog:not(.story-on) .story, .dog.story-on .toolbox { display: none; }
+.dog.story-on .dog-context { min-height: 72px; max-width: max(var(--room-w, 100%), 440px); }   /* three lines reserved: a chapter with a shorter line never moves the room, and the one-screen fit counts the tallest */
+.dog-context b { font-style: normal; font-weight: 600; margin-right: 2px; }
+.mini.story-hi, .dog-stats .story-hi { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; animation: story-hi 1.2s ease-in-out infinite; }
+@keyframes story-hi { 50% { outline-color: transparent; } }
+.dog-curve { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 6px; font: 11px/1.6 var(--mono); color: var(--ink-3); min-height: 18px; }
+.dog-curve span { margin-right: 6px; }
+.dog-curve i { width: 7px; height: 7px; border-radius: 1px; background: var(--ink-3); opacity: .5; }
+.dog-curve i.c-goal { background: var(--accent); opacity: 1; }
+.dog-curve i.c-small { background: #f2b134; opacity: 1; }
+.dog-curve i.c-fall { background: #e2574c; opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .mini.story-hi, .dog-stats .story-hi { animation: none; } }
+
+/* sfm: just "film it" (his ask); the scene picker, the view modes, + camera, refine and rays are gone from view (clicking the scene still adds a camera) */
+:root:not([data-all-controls]) :is(#sfm-add, #sfm-refine, #sfm-rays, .sfm .sfm-modes, #sfm-objs, .sfm .toolbox > span[aria-hidden]) { display: none !important; }   /* data-all-controls: tests only */
+#sfm-film { border-color: var(--accent); background: var(--accent-text); color: var(--paper); padding: 2px 16px; border-radius: 999px; }
+#sfm-film:hover { background: var(--ink); }
+/* golf: the optimizer (its lines say "try momentum", "adam"), swing, reset, next hole. the sliders and the hole chips are gone from
+   view: pulling back on the ball sets the learning rate, and "next hole →" shows after the cup */
+:root:not([data-all-controls]) :is(.golf-sliders, #golf-holes) { display: none !important; }
+
+
+/* ───────── home: intro and projects on the left, his journey on the right (2026-12-01: the demos moved off home, his ask;
+   the right column is a timeline of what he did, newest first; pointing at a stop turns the carousel to its project) ───────── */
+@media (min-width: 1100px) and (min-height: 641px) { .stage { grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); } }   /* (a short window stacks, as above) */
+.dog-link { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.dog-link:hover { text-decoration-color: currentColor; }
+.journey { grid-area: journey; align-self: baseline; min-width: 0; position: relative; }   /* baseline (with .intro): "my journey" sits on the intro's first line */
+.journey h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--ink-2); margin-bottom: 8px; }   /* as .work h2 */
+.timeline { list-style: none; position: relative; margin: 0; padding-left: 22px; }
+.timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 1px; background: var(--line); }
+.stop { position: relative; padding: 0 0 clamp(10px, 1.8vh, 16px); }
+.stop::before {   /* a little voxel cube on the line */
+  content: ""; position: absolute; left: -22px; top: 3px; width: 11px; height: 11px; background:
+    linear-gradient(to bottom, var(--paper) 0 0) padding-box; border: 1px solid var(--ink-3); transform: rotate(45deg) scale(.82); border-radius: 2px; transition: background .2s, border-color .2s;
+}
+.stop.now::before { background: var(--accent); border-color: var(--accent); }
+.stop:hover::before, .stop:focus-within::before { background: var(--ink); border-color: var(--ink); }
+.when { display: block; font: 11px/1.4 var(--mono); color: var(--ink-3); }
+.stop.now .when { color: var(--accent-text); }
+.what { font-size: clamp(14px, 1.05vw, 16px); color: var(--ink-2); line-height: 1.35; margin-top: 1px; }
+.line { font-size: 13px; line-height: 1.45; color: var(--ink-3); margin-top: 2px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font: 11px/1.6 var(--mono); }
+.links a { color: var(--accent-text); text-decoration: none; }
+.links a::after { content: " →"; }
+.links a:hover { text-decoration: underline; }
+@media (max-width: 599px) { body.home .journey { display: none; } }   /* phone home stays one screen; the journey is a desktop extra (resume has it all) */
+.journey-cv { position: absolute; left: 0; pointer-events: none; }   /* the list over it hears the clicks: each building morphs into its logos (js/journey.js) */
+.js .journey .timeline { padding-left: 128px; }   /* keep in step with GUTTER in js/journey.js; .js (set in <head>) rather than .voxels, which journey.js adds later: no layout jump, and no blank gutter without JS */
+.js .journey .timeline::before, .js .journey .stop::before { display: none; }   /* the voxel road and landmarks replace the line and diamonds */
+.js .journey .stop { min-height: 92px; display: flex; flex-direction: column; justify-content: center; padding: clamp(5px, .9vh, 8px) 0; }   /* room for each landmark; the text sits in the middle of its band (js/journey.js centres the landmark on the band, the dot on the title) */
+@media (max-height: 860px) { .journey .line { display: none; } }   /* shorter screens: title and links only, so home stays one screen */
+
+/* ───────── one motion for every key, button and link (polish pass, 2026-12-01) ─────────
+   Colours, borders and fills ease over var(--ui); a press dips in .08s; nothing here changes a box's size, so hovering, pressing or
+   toggling never moves the page. */
+a, .credits-btn { transition: color var(--ui), text-decoration-color var(--ui); }
+:is(.key, .ptab, .stage-arrow, .help-btn, .theme-sw, .demo-card, .story-next, .sfm-film-x, .sfm-x, .golf-actions .golf-swing, .toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button), :where(#sfm-film, #sfm-add) {   /* (:where: an id here would out-rank every other rule in the list) */
+  transition: color var(--ui), background-color var(--ui), border-color var(--ui), text-decoration-color var(--ui), box-shadow .08s, transform .08s;
+}
+.demo-card-name { transition: text-decoration-color var(--ui); }
+/* motion with a little life (his ask: "good animation styles on all the buttons, smooth and clean"): keys lift a pixel on hover and
+   dip when pressed, the ‹ › chevrons lean the way they go, text links draw their underline in from the left, cards rise. One easing
+   (--ease), a short lift (--lift); only on devices that hover, and none under reduced motion. Nothing changes a box's size. */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); --lift: .22s; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.key, .ptab, .stage-arrow, .story-next, .help-btn, .toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button), :where(#sfm-film) {
+    transition: color var(--ui), background-color var(--ui), border-color var(--ui), box-shadow var(--lift) var(--ease), transform var(--lift) var(--ease);
+  }
+  :is(.key, .ptab, .toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button, .story-next, .help-btn):hover, :where(#sfm-film):hover { transform: translateY(-1px); }
+  :is(.key, .ptab, .toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button, .story-next, .help-btn):active, :where(#sfm-film):active { transform: translateY(1px); transition-duration: .06s; }
+  .stage-arrow:hover { transform: translateY(calc(-50% - 2px)); }
+  .stage-arrow:active { transform: translateY(calc(-50% + 3px)); transition-duration: .06s; }
+  .stage-arrow svg { transition: transform var(--lift) var(--ease); }
+  #preview-prev:hover svg { transform: translateX(-3px); }
+  #preview-next:hover svg { transform: translateX(3px); }
+  .demo-card { transition: border-color var(--ui), transform var(--lift) var(--ease), box-shadow var(--lift) var(--ease); }
+  .demo-card:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0, 0, 0, .07); }
+  :is(.links a, .work-all, .back a, .proj-pn a, .top-links a:not(.resume)) {   /* the underline draws in from the left */
+    text-decoration: none; background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px; transition: background-size .28s var(--ease), color var(--ui);
+  }
+  :is(.links a, .work-all, .back a, .proj-pn a, .top-links a:not(.resume)):hover { text-decoration: none; background-size: 100% 1px; }
+  .work .dot::before { transition: width var(--ui), background-color var(--ui), transform var(--lift) var(--ease); }
+  .work .dot:hover::before { transform: scale(1.35); }
+}
+
+/* a demo's page: its text waits (invisible, still in place) until the demo has sized its column, then fades in: it never jumps sideways */
+html.demo-wait .demo-text { visibility: hidden; }
+html:not(.demo-wait) .demo-text { animation: demo-in var(--ui) both; }
+@keyframes demo-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  a, .credits-btn, :is(.key, .ptab, .stage-arrow, .help-btn, .theme-sw, .demo-card, .story-next, .sfm-film-x, .sfm-x, .golf-actions .golf-swing, .toolbox button, .sfm-objs button, .sfm-modes button, .golf-actions button, .demo-card-name), :where(#sfm-film, #sfm-add), .stop::before, .dot::before { transition: none; }
+  .key:active, .stage-arrow:active, .story-next:active, #sfm-add:active, .toolbox button:active, .sfm-objs button:active, .sfm-modes button:active, .golf-actions button:active { transform: none; }
+  .stage-arrow:active { transform: translateY(-50%); }
+  html:not(.demo-wait) .demo-text { animation: none; }
+}
+.journey-hint { font: normal 11px/1 var(--mono); color: var(--ink-3); margin-left: 4px; }
+.no-js .journey-hint, html:not(.js) .journey-hint { display: none; }
