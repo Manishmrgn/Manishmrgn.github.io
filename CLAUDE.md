@@ -192,3 +192,6 @@ Source assets live in ../portfolio-voxel-design; screenshots in ../portfolio-vox
   made by js/theme.js) ends the nav row; resume is the one filled pill, github / linkedin / email are plain links.
 - Phone emblem: bigger (--fit .96, --water .93); the scene follows the finger while swiping; a tap dips it (.is-press) then opens the project.
 - RASTER's statue animation starts from the first photo once its shape lands (lifeT0; g.hold() while the statue builds), ~3.5s for the story.
+- Home scrolls (snaps) down to "all projects" (2026-12-01, his ask): every project as a voxel tile on one screen, 4 x 2 on desktop,
+  2 x 4 on phones (#all-cards, built by js/site.js; "all 8 →" scrolls there). The projects page has the same voxels: cards with the scene
+  beside the text on desktop, a 2-column tile grid on phones (no swiping: he tried a full-screen card stack and side-swiping cards and said no).

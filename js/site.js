@@ -240,6 +240,28 @@
     $('work-all').textContent = 'all ' + PROJECTS.length + ' →';
     $('work-all').hidden = false;
   }
+  // scroll down from home (it snaps, css) to every project as a voxel tile, side by side on one screen (4 x 2; a phone 2 x 4); "all 8 →" goes there
+  var allCards = $('all-cards');
+  if (allCards && window.Emblem) {
+    PROJECTS.forEach(function (p) {
+      var li = document.createElement('li'), a = document.createElement('a'), cv = document.createElement('canvas');
+      li.className = 'card';
+      a.className = 'card-stage'; a.href = 'projects/' + p.slug + '.html'; a.tabIndex = -1; a.setAttribute('aria-hidden', 'true');
+      cv.className = 'emblem card-emblem'; a.appendChild(cv); li.appendChild(a);
+      var tx = document.createElement('div'); tx.className = 'card-text';
+      tx.innerHTML = '<h2><a></a></h2><p class="card-year" aria-hidden="true"></p><p class="card-line"></p>';
+      var t = tx.querySelector('h2 a'); t.href = a.href; t.textContent = p.short || p.title; t.setAttribute('aria-label', p.title);
+      tx.querySelector('.card-year').textContent = p.year;
+      tx.querySelector('.card-line').textContent = p.oneLiner;
+      li.appendChild(tx); allCards.appendChild(li);
+      window.Emblem.attach(cv).show(p.slug, true);
+    });
+  }
+  if (allCards && $('work-all')) $('work-all').addEventListener('click', function (e) {
+    if (!allCards.childElementCount) return;
+    e.preventDefault();
+    $('all-projects').scrollIntoView({ behavior: 'smooth' });
+  });
   // the panel is never empty; it keeps the last project you pointed at. Back from a project page, it opens on that project, already built.
   var cameFrom = (document.referrer.match(/\/projects\/([\w-]+)\.html/) || [])[1], back = -1;
   PROJECTS.slice(0, HOME_PROJECTS).forEach(function (p, k) { if (p.slug === cameFrom) back = k; });

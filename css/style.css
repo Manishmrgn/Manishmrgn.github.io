@@ -280,6 +280,68 @@ main h2 { font-size: 16px; font-weight: 400; font-style: italic; color: var(--in
 .card p { margin-top: 6px; line-height: 1.5; }
 .card .proj-meta { margin-top: 2px; }
 .card > a { display: inline-block; margin-top: 8px; font: 12px/1.6 var(--mono); color: var(--accent-text); }
+/* the projects page: each card carries its project's voxel scene (beside the text; on a phone, above it, filling the screen) */
+.proj-cards .card { display: grid; grid-template-columns: minmax(0, 1fr) 220px; column-gap: 20px; align-items: center; }
+.proj-cards .card-stage { order: 2; display: block; position: relative; height: 170px; }
+.card-emblem { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+.card-stage:active .card-emblem { transform: scale(.94); transition-duration: .1s; }   /* a tap dips it, like a key */
+.card-n { font: 11px/1.6 var(--mono); color: var(--ink-3); }
+.proj-cards .card-text > a { display: inline-block; margin-top: 8px; font: 12px/1.6 var(--mono); color: var(--accent-text); }
+.t-short, .card-year { display: none; }
+@media (max-width: 599px) {   /* (his ask) no swiping: the projects fill the page as a 2-column grid of voxel tiles with short names; tap one */
+  .page:has(.proj-cards) > main { padding: 8px 0 16px; }
+  .page:has(.proj-cards) > .foot { display: none; }
+  .page:has(.proj-cards) main h1 { display: none; }   /* the "projects" key already says where you are */
+  .proj-cards { margin-top: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .proj-cards .card { display: flex; flex-direction: column; align-items: stretch; aspect-ratio: 1 / 1.08; padding: 6px 10px 8px; border-radius: 12px; box-shadow: 0 1px 0 var(--line); }
+  .proj-cards .card-stage { order: 0; flex: 1; min-height: 0; height: auto; margin: 0 -6px; }
+  .proj-cards .card-emblem { --fit: .9; --water: .9; }
+  .proj-cards .card-text > :not(h2):not(.card-year) { display: none; }
+  .proj-cards .card-text { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .proj-cards .card h2 { margin: 0; min-width: 0; font-size: 15px; line-height: 1.2; font-style: normal; }
+  .proj-cards .card h2 a { display: block; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+  .proj-cards .card h2 a::after { content: ""; position: absolute; inset: 0; }   /* the whole tile is the link */
+  .proj-cards .card { position: relative; }
+  .proj-cards .t-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* still read out */
+  .proj-cards .t-short { display: inline; }
+  .proj-cards .card-year { display: block; flex: none; font: 11px/1.6 var(--mono); color: var(--ink-3); }
+  .proj-cards .card:active .card-emblem { transform: scale(.94); transition-duration: .1s; }
+}
+/* home, scrolled down (it snaps): every project as a voxel tile, side by side on one screen. A phone: 2 x 4; wider: 4 x 2 */
+html:has(> body.home), body.home { scroll-snap-type: y mandatory; }
+body.home { overflow-y: auto; overflow-x: hidden; }
+body.home .page { scroll-snap-align: start; }
+.all-projects { display: flex; flex-direction: column; height: 100vh; height: 100svh; padding: 40px var(--pad-x) 30px; scroll-snap-align: start; scroll-snap-stop: always; }
+.all-projects > h2 { font-size: clamp(20px, 1.8vw, 26px); margin-bottom: 14px; }
+.all-projects .proj-cards { flex: 1; min-height: 0; margin: 0; grid-auto-rows: minmax(0, 1fr); }
+.all-projects .proj-cards .card { aspect-ratio: auto; min-height: 0; }
+.card-line { display: none; }
+@media (min-width: 600px) {
+  .all-projects .proj-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .all-projects .proj-cards .card { position: relative; display: flex; flex-direction: column; align-items: stretch; padding: 10px 16px 14px; border-radius: 12px; box-shadow: 0 1px 0 var(--line); transition: border-color var(--ui); }
+  .all-projects .proj-cards .card:hover { border-color: var(--ink-3); }
+  .all-projects .card-stage { order: 0; flex: 1; min-height: 0; height: auto; margin: 0 -8px 4px; }
+  .all-projects .card:hover .card-emblem { transform: scale(1.05); }
+  .all-projects .card-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; }
+  .all-projects .card h2 { margin: 0; font-size: clamp(17px, 1.4vw, 20px); font-style: normal; color: var(--ink); }
+  .all-projects .card h2 a { text-decoration: none; }
+  .all-projects .card h2 a::after { content: ""; position: absolute; inset: 0; }   /* the whole tile is the link */
+  .all-projects .card-year { display: block; font: 12px/1.6 var(--mono); color: var(--ink-3); }
+  .all-projects .card-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; grid-column: 1 / -1; margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+}
+@media (max-width: 599px) { .all-projects { padding: 18px var(--pad-x) 14px; } }
+@media (max-width: 359px) { .proj-cards .card-year { display: none; } }   /* the narrowest phones: the name gets the room */
+@media (max-width: 599px) and (prefers-reduced-motion: no-preference) {   /* the tiles pop in one after another */
+  .proj-cards .card { animation: card-in .45s cubic-bezier(.2, .8, .2, 1) both; }
+  .proj-cards .card:nth-child(2) { animation-delay: 0.04s; }
+  .proj-cards .card:nth-child(3) { animation-delay: 0.08s; }
+  .proj-cards .card:nth-child(4) { animation-delay: 0.12s; }
+  .proj-cards .card:nth-child(5) { animation-delay: 0.16s; }
+  .proj-cards .card:nth-child(6) { animation-delay: 0.20s; }
+  .proj-cards .card:nth-child(7) { animation-delay: 0.24s; }
+  .proj-cards .card:nth-child(8) { animation-delay: 0.28s; }
+  @keyframes card-in { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+}
 @media (max-width: 599px) {
   main h1 { font-size: 28px; }
 }

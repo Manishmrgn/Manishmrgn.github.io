@@ -156,18 +156,26 @@ function projectPage(p, projects, i) {
 }
 
 function indexPage(projects) {
-  const cards = projects.map(p => `
+  // a card per project with its voxel scene (js/emblem.js draws any canvas.emblem[data-slug]); on a phone the cards are a grid of
+  // voxel tiles with short names that fills one screen (css)
+  const n = projects.length, two = i => String(i).padStart(2, '0');
+  const cards = projects.map((p, i) => `
         <li class="card">
-          <h2><a href="${esc(p.slug)}.html">${esc(p.title)}</a></h2>
-          <p class="proj-meta">${meta(p)}</p>
-          <p>${esc(p.oneLiner)}</p>
-          ${tags(p)}
-          <a href="${esc(p.slug)}.html">read more →</a>
+          <a class="card-stage" href="${esc(p.slug)}.html" tabindex="-1" aria-hidden="true"><canvas class="emblem card-emblem" data-slug="${esc(p.slug)}"></canvas></a>
+          <div class="card-text">
+            <p class="card-n" aria-hidden="true">${two(i + 1)} / ${two(n)}</p>
+            <h2><a href="${esc(p.slug)}.html"><span class="t-long">${esc(p.title)}</span><span class="t-short" aria-hidden="true">${esc(p.short || p.title)}</span></a></h2>
+            <p class="card-year" aria-hidden="true">${esc(String(p.year))}</p>
+            <p class="proj-meta">${meta(p)}</p>
+            <p>${esc(p.oneLiner)}</p>
+            ${tags(p)}
+            <a href="${esc(p.slug)}.html">read more →</a>
+          </div>
         </li>`).join('');
   return layout({
     title: 'Projects — Manishwaran Murugan', desc: 'Selected ML, computer vision and 3D projects by Manishwaran Murugan.',
-    url: SITE + 'projects/', cur: 'projects',
-    body: `      <h1>projects</h1>\n      <ul class="cards">${cards}\n      </ul>`
+    url: SITE + 'projects/', cur: 'projects', scripts: ['js/emblem.js'],
+    body: `      <h1>projects</h1>\n      <ul class="cards proj-cards">${cards}\n      </ul>`
   });
 }
 

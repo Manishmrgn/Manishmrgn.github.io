@@ -548,12 +548,12 @@ def project_checks(browser):
     page = open_page(browser, MOBILE_VIEWPORT, tab=None)
     ph = page.evaluate("""(() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = s => getComputedStyle(document.querySelector(s)).display !== 'none';
       return { demos: !!document.querySelector('.showcases'), introAboveWork: r('.intro').bottom <= r('.work').top, list: document.getElementById('project-list').clientHeight > 1,
-               emblemOk: r('#emblem').height >= 120, oneScreen: document.documentElement.scrollHeight <= innerHeight, intro2: v('.intro p:nth-child(2)'), point: v('.point'), preview: v('.preview'), dots: document.querySelectorAll('#preview-dots .dot').length, hint: v('.preview-hint'), titleAboveEmblem: r('.preview-title').bottom <= r('#emblem').top, dotsBelowEmblem: r('#preview-dots').top >= r('#emblem').bottom, crop: v('.crop') }; })()""")
-    check("home at 390px: one screen, no scrolling: who, keys, links, the first intro line, then the projects (emblem, label, swipe; no list); no demos, no crop marks",
+               emblemOk: r('#emblem').height >= 120, oneScreen: document.querySelector('.page').getBoundingClientRect().height <= innerHeight + 1, intro2: v('.intro p:nth-child(2)'), point: v('.point'), preview: v('.preview'), dots: document.querySelectorAll('#preview-dots .dot').length, hint: v('.preview-hint'), titleAboveEmblem: r('.preview-title').bottom <= r('#emblem').top, dotsBelowEmblem: r('#preview-dots').top >= r('#emblem').bottom, crop: v('.crop') }; })()""")
+    check("home at 390px: the first screen fits: who, keys, links, the first intro line, then the projects (emblem, label, swipe; no list); no demos, no crop marks",
           ph == {"demos": False, "introAboveWork": True, "list": False, "emblemOk": True, "oneScreen": True, "intro2": False, "point": False, "preview": True, "dots": 6, "hint": False, "titleAboveEmblem": True, "dotsBelowEmblem": True, "crop": False}, str(ph))
     page.close()
     page = open_page(browser, (390, 664), tab=None)   # a real phone's visible height, with the browser's bars
-    sh = page.evaluate("(() => { const e = document.getElementById('emblem').getBoundingClientRect(), d = document.getElementById('preview-dots').getBoundingClientRect(); return [document.documentElement.scrollHeight <= innerHeight, d.top >= e.bottom, e.height >= 100]; })()")
+    sh = page.evaluate("(() => { const e = document.getElementById('emblem').getBoundingClientRect(), d = document.getElementById('preview-dots').getBoundingClientRect(); return [document.querySelector('.page').getBoundingClientRect().height <= innerHeight + 1, d.top >= e.bottom, e.height >= 100]; })()")
     check("phone, short visible height (390x664): still one screen, the dots below the emblem, not under it", sh == [True, True, True], str(sh))
     page.close()
     ctx = browser.new_context(viewport={"width": MOBILE_VIEWPORT[0], "height": MOBILE_VIEWPORT[1]}, has_touch=True)
@@ -788,11 +788,19 @@ def home_checks(browser):
     for size in NO_SCROLL_VIEWPORTS:
         page = open_page(browser, size, tab=None)
         o = page.evaluate("""(() => { const de = document.documentElement, r = s => document.querySelector(s).getBoundingClientRect(), f = r('.foot');
-          return { v: de.scrollHeight - innerHeight, h: de.scrollWidth - innerWidth, journeyBeside: r('.journey').left >= r('.work').right - 1, above: r('.journey').bottom <= f.top + 1,
+          return { v: Math.round(document.querySelector('.page').getBoundingClientRect().height) - innerHeight, h: de.scrollWidth - innerWidth, journeyBeside: r('.journey').left >= r('.work').right - 1, above: r('.journey').bottom <= f.top + 1,
                    stops: document.querySelectorAll('.timeline .stop').length, demos: !!document.querySelector('.showcases, #split') }; })()""")
         check(f"home {size[0]}x{size[1]}: one screen, the journey beside the projects, five stops, no demos or divider",
               o["v"] <= 0 and o["h"] <= 0 and o["journeyBeside"] and o["above"] and o["stops"] == 5 and not o["demos"], str(o))
         check(f"home {size[0]}x{size[1]}: zero console errors", not page.errors, "; ".join(page.errors))
+        page.close()
+    for size in NO_SCROLL_VIEWPORTS + [MOBILE_VIEWPORT]:   # scroll down from home: every project as a voxel tile, all on one screen
+        page = open_page(browser, size, tab=None)
+        page.click("#work-all"); page.wait_for_timeout(1500)
+        o = page.evaluate("""(() => { const sec = document.getElementById('all-projects').getBoundingClientRect(), cards = [...document.querySelectorAll('#all-cards .card')];
+          return { tiles: cards.length, atTop: Math.abs(sec.top) <= 2, oneScreen: sec.height <= innerHeight + 1 && cards.every(c => { const r = c.getBoundingClientRect(); return r.top >= sec.top && r.bottom <= sec.bottom + 1 && r.right <= innerWidth; }),
+                   links: cards.every(c => /projects\/[\w-]+\.html$/.test(c.querySelector('h2 a').href)), drawn: cards.every(c => c.querySelector('canvas').width > 0) }; })()""")
+        check(f"home {size[0]}x{size[1]}: 'all 8' scrolls to every project as a tile, all on one screen, each linking its page", o == {"tiles": len(PROJECT_SLUGS), "atTop": True, "oneScreen": True, "links": True, "drawn": True}, str(o))
         page.close()
     page = open_page(browser, DESKTOP_VIEWPORT, tab=None)
     inked = page.evaluate("(() => { const c = document.querySelector('.journey-cv'); if (!c) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n > 2000; })()")
@@ -832,7 +840,7 @@ def home_checks(browser):
     dark_shot = page.locator('#emblem').screenshot()
     page.reload(); page.wait_for_timeout(SETTLE_MS)
     check("theme: persists across reload, set before paint", th() == "dark" and chk() == "true", th())
-    o = page.evaluate("({ v: document.documentElement.scrollHeight - innerHeight, h: document.documentElement.scrollWidth - innerWidth, gap: 0 })")
+    o = page.evaluate("({ v: Math.round(document.querySelector('.page').getBoundingClientRect().height) - innerHeight, h: document.documentElement.scrollWidth - innerWidth, gap: 0 })")
     foot1 = page.evaluate("(() => { const f = document.querySelector('.foot-line'); return f.getBoundingClientRect().height < 2.2 * parseFloat(getComputedStyle(f).lineHeight); })()")
     check("theme: dark is one screen, footer on one line", o["v"] <= 0 and o["h"] <= 0 and o["gap"] >= 0 and foot1, str(o))
     page.focus(sw); page.keyboard.press("Space"); page.wait_for_timeout(CLICK_WAIT_MS)
@@ -1099,7 +1107,7 @@ def iphone_checks(p):
             if k:
                 page.evaluate("document.querySelectorAll('#preview-dots .dot')[3].click()"); page.wait_for_timeout(SETTLE_MS)
             r = page.evaluate("""(() => { const q = s => document.querySelector(s).getBoundingClientRect(), e = q('#emblem'), d = q('#preview-dots'), t = q('.preview-title'), g = q('#preview-go'), l = [...document.querySelectorAll('.top-links a')].map(a => { const r = a.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); });
-              return { oneScreen: document.documentElement.scrollHeight <= innerHeight, titleClear: t.bottom <= e.top + 1, dotsClear: d.top >= e.bottom - 1, goClear: g.top >= e.bottom - 1 && g.bottom <= innerHeight, noFoot: q('.foot').height === 0, linksOneRow: Math.max(...l) - Math.min(...l) <= 1, emblemOk: e.height >= 60 }; })()""")
+              return { oneScreen: document.querySelector('.page').getBoundingClientRect().height <= innerHeight + 1, titleClear: t.bottom <= e.top + 1, dotsClear: d.top >= e.bottom - 1, goClear: g.top >= e.bottom - 1 && g.bottom <= innerHeight, noFoot: q('.foot').height === 0, linksOneRow: Math.max(...l) - Math.min(...l) <= 1, emblemOk: e.height >= 60 }; })()""")
             check(f"{name} (WebKit): phone home is one screen; title, emblem, dots and 'view project' don't overlap; no footer; links on one row ({['drone', 'jacaranda'][k > 0]})",
                   all(r.values()), str(r))
         ctx.close()
