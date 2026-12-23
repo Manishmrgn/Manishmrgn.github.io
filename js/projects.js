@@ -143,8 +143,8 @@
       figures: [] },
 
     { slug: 'ai-town', title: 'AI-Town narrative sim', short: 'AI-Town', year: 2025,
-      role: 'personal project',
-      myPart: 'all of it: the offline LLaMA-3 setup in Docker, the narration system and the player-NPC interactions',
+      role: 'two-person class project',
+      myPart: 'with a partner: the offline LLaMA-3 setup in Docker, the narration system and the player-NPC interactions',
       oneLiner: 'An AI-Town fantasy world where NPC conversations turn into story events.',
       tags: ['llm', 'llama-3', 'docker'],
       overview: {
