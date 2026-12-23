@@ -49,7 +49,7 @@ function withBrand(html, page) {   // a hand-written page's brand copy, rewritte
   return html.replace(/<a class="brand" href="[^"]*">[\s\S]*?<\/a>(?=\s*<div class="top-r">)/, brand(page.startsWith('demos/') ? '../' : ''));
 }
 function brand(b) {
-  return `<a class="brand" href="${b}index.html"><img class="brand-me" src="${b}assets/me.jpg" width="512" height="512" alt="" decoding="async"><span class="brand-text"><span class="brand-name">Manishwaran Murugan</span><span class="brand-role">ml · computer vision · 3d</span><span class="brand-avail"><span>santa clara · ms cs '27</span><span>open to summer 2027 internships, full-time from jun 2027</span></span></span></a>`;
+  return `<a class="brand" href="${b}index.html"><img class="brand-me" src="${b}assets/me.jpg" width="512" height="512" alt="" decoding="async"><span class="brand-text"><span class="brand-name">Manishwaran Murugan</span><span class="brand-role">ai agents · llm harnesses · computer vision</span><span class="brand-avail"><span>santa clara · ms cs '27</span><span>open to summer 2027 internships, full-time from jun 2027</span></span></span></a>`;
 }
 
 // b = path prefix back to the site root ('../' for projects/, '' for root pages); cur = 'projects' | 'demos'
@@ -173,7 +173,7 @@ function indexPage(projects) {
           </div>
         </li>`).join('');
   return layout({
-    title: 'Projects — Manishwaran Murugan', desc: 'Selected ML, computer vision and 3D projects by Manishwaran Murugan.',
+    title: 'Projects — Manishwaran Murugan', desc: 'Selected AI agent, computer vision and 3D projects by Manishwaran Murugan.',
     url: SITE + 'projects/', cur: 'projects', scripts: ['js/emblem.js'],
     body: `      <h1>projects</h1>\n      <ul class="cards proj-cards">${cards}\n      </ul>`
   });
